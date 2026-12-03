@@ -22,7 +22,7 @@ p { margin: 4px 0 12px; color: #555; }
 table { border-collapse: collapse; width: 100%; min-width: 640px; }
 th, td { border: 1px solid #cfd3d9; text-align: center; padding: 0; }
 th { background: #eef0f3; padding: 10px 4px; font-size: .95rem; }
-td.hr { background: #eef0f3; font-weight: 700; width: 48px; padding: 8px 4px; }
+td.hr { background: #eef0f3; font-weight: 700; width: 56px; padding: 8px 4px; }
 td.cel { height: 46px; min-width: 92px; }
 
 button.livre { width: 100%; height: 46px; border: 0; background: transparent; color: #9aa0a6; cursor: pointer; font-size: .85rem; }
@@ -103,14 +103,15 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
     </div>
   </header>
   <main>
-    <div class="tabela-wrap"><table id="agenda"></table></div>
-    <p id="msg"></p>
     <div class="legenda">
       <span><i style="background:#e6f4ea"></i> Livre</span>
       <span><i style="background:#fff4d6"></i> 1 vaga (cabe mais uma pessoa)</span>
       <span><i style="background:#fde7e9"></i> Indisponível</span>
     </div>
     <p><small>Seu pedido só vale depois da aprovação do professor.</small></p>
+    <div class="tabela-wrap"><table id="agenda"></table></div>
+    <p id="msg"></p>
+    
   </main>
   <div class="rodape"><a href="#admin">área do professor</a></div>
 </div>
@@ -196,7 +197,7 @@ async function carregar() {
 function desenhar() {
   $tabela.innerHTML = "";
   const cab = document.createElement("tr");
-  const th0 = document.createElement("th"); th0.textContent = "Hr"; cab.appendChild(th0);
+  const th0 = document.createElement("th"); th0.textContent = "Hora"; cab.appendChild(th0);
   DIAS.forEach(d => { const th = document.createElement("th"); th.textContent = d; cab.appendChild(th); });
   $tabela.appendChild(cab);
 
@@ -350,7 +351,7 @@ function desenharGrade(data) {
   t.innerHTML = "";
 
   const cab = document.createElement("tr");
-  const th0 = document.createElement("th"); th0.textContent = "Hr"; cab.appendChild(th0);
+  const th0 = document.createElement("th"); th0.textContent = "Hora"; cab.appendChild(th0);
   DIAS.forEach((nome, i) => {
     const th = document.createElement("th"); th.textContent = nome; th.className = "clic";
     th.onclick = () => bloquearVarios(HORAS.filter(h => !bloqueioDe((i + 1) + "-" + h)).map(h => [i + 1, h]), "todos os horários não bloqueados de " + nome);
