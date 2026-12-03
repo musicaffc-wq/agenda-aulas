@@ -73,6 +73,8 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
 .vaga-form input { flex: 1 1 140px; min-width: 0; padding: 9px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; }
 .vaga-form select { padding: 9px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; }
 #slotAviso { font-weight: 600; }
+.opcao-unico { display: flex; gap: 6px; align-items: flex-start; background: #f3e8ff; border-radius: 8px; padding: 8px; font-size: .9rem; margin: 4px 0 8px; }
+.opcao-unico input { margin-top: 3px; }
 .marca { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 10px 14px; margin-bottom: 12px; }
 .marca img { height: 96px; width: auto; border-radius: 8px; flex: none; }
 .marca .titulo { display: flex; flex-direction: column; gap: 2px; }
@@ -404,9 +406,12 @@ function desenharGrade(data) {
 /* ---- janela de um horário: 2 vagas de nome + bloqueio ---- */
 let dadosAdmin = [];
 let slotAtual = null;
+let editandoId = null;
+let soUmMarcado = false;
 
 function abrirSlot(d, h) {
   slotAtual = { d, h };
+  editandoId = null;
   renderSlot();
   document.getElementById("dlgSlot").showModal();
 }
@@ -421,19 +426,46 @@ function renderSlot() {
   const corpo = document.getElementById("slotCorpo");
   corpo.innerHTML = "";
 
+  if (!bloqueio && pessoas.length < 2) {
+    const lab = document.createElement("label"); lab.className = "opcao-unico";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = soUmMarcado;
+    cb.onchange = () => { soUmMarcado = cb.checked; };
+    lab.append(cb, document.createTextNode(" Aluno único: ao adicionar, bloquear o horário para outras pessoas"));
+    corpo.appendChild(lab);
+  }
+
   for (let i = 0; i < 2; i++) {
     const box = document.createElement("div"); box.className = "vaga-box";
     const rot = document.createElement("strong"); rot.textContent = "Vaga " + (i + 1);
     box.appendChild(rot);
     const r = pessoas[i];
 
-    if (r) {
+    if (r && editandoId === r.id) {
+      const inp = document.createElement("input"); inp.type = "text"; inp.value = r.nome; inp.maxLength = 80;
+      const sel = document.createElement("select");
+      ["Buritizeiro", "Pirapora"].forEach(l => { const o = document.createElement("option"); o.value = l; o.textContent = l; if (l === r.local) o.selected = true; sel.appendChild(o); });
+      const linhaForm = document.createElement("div"); linhaForm.className = "vaga-form";
+      linhaForm.append(inp, sel);
+      const acoes = document.createElement("div"); acoes.className = "acoes"; acoes.style.marginTop = "6px";
+      const salvar = botao("Salvar", "verde", async () => {
+        const nome = inp.value.trim();
+        if (nome.length < 2) { alert("Digite o nome do aluno."); return; }
+        if (nome.toLowerCase() === "fechado") { alert("Esse nome é reservado para bloqueio."); return; }
+        const { error } = await sb.from("agendamentos").update({ nome, local: sel.value }).eq("id", r.id);
+        if (error) alert("Não foi possível salvar. Atualize a página e tente de novo.");
+        editandoId = null; carregarAdmin();
+      });
+      inp.onkeydown = e => { if (e.key === "Enter") salvar.click(); };
+      acoes.append(salvar, botao("Cancelar", "cinza", () => { editandoId = null; renderSlot(); }));
+      box.append(linhaForm, acoes);
+    } else if (r) {
       const info = document.createElement("div"); info.className = "vaga-info";
       info.textContent = r.nome + " · " + r.local + (r.status === "pendente" ? " · aguardando aprovação" : " · aprovado");
       const acoes = document.createElement("div"); acoes.className = "acoes";
       if (r.status === "pendente") {
         acoes.appendChild(botao("Aprovar", "verde", async () => { await sb.from("agendamentos").update({ status: "aprovado" }).eq("id", r.id); carregarAdmin(); }));
       }
+      acoes.appendChild(botao("Editar", "cinza", () => { editandoId = r.id; renderSlot(); }));
       acoes.appendChild(botao("Remover", "verm", async () => {
         if (confirm(`Remover ${r.nome} deste horário?`)) { await sb.from("agendamentos").delete().eq("id", r.id); carregarAdmin(); }
       }));
@@ -446,7 +478,9 @@ function renderSlot() {
         const nome = inp.value.trim();
         if (nome.length < 2) { alert("Digite o nome do aluno."); return; }
         if (nome.toLowerCase() === "fechado") { alert("Use o botão de bloquear para fechar o horário."); return; }
-        const { error } = await sb.from("agendamentos").insert({ dia_semana: d, hora: h, local: sel.value, nome, status: "aprovado" });
+        const linhas = [{ dia_semana: d, hora: h, local: sel.value, nome, status: "aprovado" }];
+        if (soUmMarcado && !bloqueio) linhas.push({ dia_semana: d, hora: h, local: "Buritizeiro", nome: "Fechado", status: "aprovado" });
+        const { error } = await sb.from("agendamentos").insert(linhas);
         if (error) alert("Não foi possível adicionar. Atualize a página e tente de novo.");
         carregarAdmin();
       });
@@ -477,7 +511,7 @@ function renderSlot() {
   };
 }
 
-document.getElementById("slotFechar").onclick = () => { document.getElementById("dlgSlot").close(); slotAtual = null; };
+document.getElementById("slotFechar").onclick = () => { document.getElementById("dlgSlot").close(); slotAtual = null; editandoId = null; };
 
 function mostrarPainel(logado) {
   $login.hidden = logado; $painel.hidden = !logado;
@@ -509,3 +543,4 @@ rota();
 </script>
 </body>
 </html>
+
