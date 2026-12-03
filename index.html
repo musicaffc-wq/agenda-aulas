@@ -54,6 +54,16 @@ button.livre:hover { background: #e6f4ea; color: #137333; }
 form.login { display: grid; gap: 8px; max-width: 320px; }
 form.login input { padding: 10px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; }
 .vazio { color: #888; }
+button.livre { background: #e6f4ea; color: #137333; font-weight: 600; }
+button.livre:hover { background: #ceead6; }
+button.livre.vaga { background: #fff4d6; color: #8a6100; }
+button.livre.vaga:hover { background: #ffe9a8; }
+.legenda { display: flex; flex-wrap: wrap; gap: 10px; font-size: .85rem; margin: 6px 0 0; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
+th.clic, td.hr.clic { cursor: pointer; }
+th.clic:hover, td.hr.clic:hover { background: #dde3ea; }
+.fechado { background: #e5e7eb; color: #374151; }
 .rodape { text-align: center; font-size: .8rem; color: #999; padding: 12px; }
 .rodape a { color: #999; }
 </style>
@@ -73,7 +83,12 @@ form.login input { padding: 10px; font-size: 1rem; border: 1px solid #cfd3d9; bo
   <main>
     <div class="tabela-wrap"><table id="agenda"></table></div>
     <p id="msg"></p>
-    <p><small>Amarelo = aguardando aprovação · Vermelho = ocupado · Branco = livre</small></p>
+    <div class="legenda">
+      <span><i style="background:#e6f4ea"></i> Livre</span>
+      <span><i style="background:#fff4d6"></i> 1 vaga (cabe mais uma pessoa)</span>
+      <span><i style="background:#fde7e9"></i> Indisponível</span>
+    </div>
+    <p><small>Seu pedido só vale depois da aprovação do professor.</small></p>
   </main>
   <div class="rodape"><a href="#admin">área do professor</a></div>
 </div>
@@ -92,6 +107,11 @@ form.login input { padding: 10px; font-size: 1rem; border: 1px solid #cfd3d9; bo
       <p id="erroLogin" class="erro"></p>
     </div>
     <div id="painel" hidden>
+      <div class="card">
+        <h2>Todos os horários</h2>
+        <p>Cada horário aceita até 2 pessoas. Toque num horário para <b>bloquear</b> (quem já marcou continua marcado). Toque num horário <b>bloqueado</b> para desbloquear. Para tirar uma pessoa, use "Horários aprovados" abaixo. Toque no dia ou na hora para bloquear todos de uma vez.</p>
+        <div class="tabela-wrap"><table id="gradeAdmin"></table></div>
+      </div>
       <div class="card"><h2>Pedidos aguardando aprovação</h2><div id="pendentes"></div></div>
       <div class="card"><h2>Horários aprovados</h2><div id="aprovados"></div></div>
       <button class="btn cinza" id="sair">Sair</button>
@@ -154,17 +174,20 @@ function desenhar() {
     for (let d = 1; d <= 6; d++) {
       const td = document.createElement("td"); td.className = "cel";
       const chave = d + "-" + h, reg = ocupados[chave];
-      if (reg) {
+      const cheio = reg && (reg.fechado || reg.ocupadas >= 2);
+      if (cheio) {
+        // Privacidade: o aluno só vê que o horário está ocupado (sem nome, sem local, sem status).
         const div = document.createElement("div");
-        div.className = "ocupado" + (reg.status === "pendente" ? " pendente" : "");
-        const a = document.createElement("span"); a.textContent = reg.status === "aprovado" ? reg.nome : "Aguardando";
-        const b = document.createElement("small"); b.textContent = reg.local;
-        div.append(a, b); td.appendChild(div);
+        div.className = "ocupado";
+        const a = document.createElement("span"); a.textContent = "Indisponível";
+        div.appendChild(a);
+        td.appendChild(div);
       } else if (editando === chave) {
         td.appendChild(criarEdicao(d, h));
       } else {
         const btn = document.createElement("button");
-        btn.className = "livre"; btn.textContent = "livre";
+        const umaVaga = reg && reg.ocupadas === 1;
+        btn.className = "livre" + (umaVaga ? " vaga" : ""); btn.textContent = umaVaga ? "1 vaga" : "livre";
         btn.onclick = () => abrirEdicao(d, h);
         td.appendChild(btn);
       }
@@ -216,7 +239,7 @@ async function reservar(d, h, nomeBruto) {
   const { error } = await sb.from("agendamentos").insert({ dia_semana: d, hora: h, local, nome });
   editando = null;
   if (error) {
-    mostrar(error.code === "23505" ? "Esse horário acabou de ser ocupado. Escolha outro." : "Erro ao enviar o pedido. Tente novamente.", "erro");
+    mostrar(error.code === "23505" ? "Esse horário não está mais disponível. Escolha outro." : "Erro ao enviar o pedido. Tente novamente.", "erro");
   } else {
     mostrar("Pedido enviado! Aguarde a aprovação.", "ok");
     notificar(nome, DIAS[d - 1], h, local);
@@ -252,6 +275,7 @@ function linha(r, botoes) {
 async function carregarAdmin() {
   const { data, error } = await sb.from("agendamentos").select("*").order("dia_semana").order("hora");
   if (error) return;
+  desenharGrade(data);
   $pend.innerHTML = ""; $aprov.innerHTML = "";
   const pend = data.filter(r => r.status === "pendente");
   const aprov = data.filter(r => r.status === "aprovado");
@@ -267,6 +291,81 @@ async function carregarAdmin() {
       if (confirm(`Liberar ${descricao(r)} (${r.nome})?`)) { await sb.from("agendamentos").delete().eq("id", r.id); carregarAdmin(); }
     })
   ])));
+}
+
+/* ---- grade completa do admin: bloquear / liberar horários ---- */
+async function bloquearVarios(lista, texto) {
+  if (!lista.length) { alert("Não há horários para bloquear aqui."); return; }
+  if (!confirm(`Bloquear ${texto}? Ninguém mais poderá pedir ${lista.length > 1 ? "esses horários" : "esse horário"}. Quem já marcou continua marcado.`)) return;
+  const linhas = lista.map(([d, h]) => ({ dia_semana: d, hora: h, local: "Buritizeiro", nome: "Fechado", status: "aprovado" }));
+  const { error } = await sb.from("agendamentos").insert(linhas);
+  if (error) alert("Não foi possível bloquear. Atualize a página e tente de novo.");
+  carregarAdmin();
+}
+
+async function desbloquear(r) {
+  if (!confirm(`Desbloquear ${DIAS[r.dia_semana - 1]} às ${r.hora}h?`)) return;
+  await sb.from("agendamentos").delete().eq("id", r.id);
+  carregarAdmin();
+}
+
+function desenharGrade(data) {
+  const mapa = {};
+  data.forEach(r => { const k = r.dia_semana + "-" + r.hora; (mapa[k] = mapa[k] || []).push(r); });
+  const bloqueioDe = k => (mapa[k] || []).find(r => r.nome === "Fechado" && r.status === "aprovado");
+  const t = document.getElementById("gradeAdmin");
+  t.innerHTML = "";
+
+  const cab = document.createElement("tr");
+  const th0 = document.createElement("th"); th0.textContent = "Hr"; cab.appendChild(th0);
+  DIAS.forEach((nome, i) => {
+    const th = document.createElement("th"); th.textContent = nome; th.className = "clic";
+    th.onclick = () => bloquearVarios(HORAS.filter(h => !bloqueioDe((i + 1) + "-" + h)).map(h => [i + 1, h]), "todos os horários não bloqueados de " + nome);
+    cab.appendChild(th);
+  });
+  t.appendChild(cab);
+
+  HORAS.forEach(h => {
+    const tr = document.createElement("tr");
+    const tdh = document.createElement("td"); tdh.className = "hr clic"; tdh.textContent = h;
+    tdh.onclick = () => bloquearVarios([1, 2, 3, 4, 5, 6].filter(d => !bloqueioDe(d + "-" + h)).map(d => [d, h]), "todos os horários não bloqueados das " + h + "h");
+    tr.appendChild(tdh);
+
+    for (let d = 1; d <= 6; d++) {
+      const td = document.createElement("td"); td.className = "cel";
+      const k = d + "-" + h;
+      const bloqueio = bloqueioDe(k);
+      const pessoas = (mapa[k] || []).filter(r => r !== bloqueio);
+
+      if (!bloqueio && !pessoas.length) {
+        const btn = document.createElement("button"); btn.className = "livre"; btn.textContent = "livre";
+        btn.onclick = () => bloquearVarios([[d, h]], DIAS[d - 1] + " às " + h + "h");
+        td.appendChild(btn);
+      } else {
+        const btn = document.createElement("button");
+        btn.style.cssText = "width:100%;border:0;cursor:pointer;padding:0;background:transparent;";
+        const div = document.createElement("div");
+        const temPendente = pessoas.some(r => r.status === "pendente");
+        div.className = "ocupado" + (bloqueio ? " fechado" : pessoas.length === 1 ? " pendente" : "");
+        const a = document.createElement("span");
+        a.style.fontSize = ".72rem";
+        a.textContent = pessoas.length ? pessoas.map(r => r.nome).join(", ") : "Fechado";
+        const b = document.createElement("small");
+        const locais = [...new Set(pessoas.map(r => r.local))].join("/");
+        b.textContent = (bloqueio ? "bloqueado" : pessoas.length + "/2") + (pessoas.length ? " · " + locais : "");
+        div.append(a, b);
+        div.title = pessoas.map(r => r.nome + " (" + r.local + (r.status === "pendente" ? ", aguardando" : "") + ")").join("\n");
+        btn.appendChild(div);
+        btn.onclick = () => {
+          if (bloqueio) desbloquear(bloqueio);
+          else bloquearVarios([[d, h]], DIAS[d - 1] + " às " + h + "h");
+        };
+        td.appendChild(btn);
+      }
+      tr.appendChild(td);
+    }
+    t.appendChild(tr);
+  });
 }
 
 function mostrarPainel(logado) {
@@ -299,4 +398,3 @@ rota();
 </script>
 </body>
 </html>
-
