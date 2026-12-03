@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda de aulas</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f4f5f7; color: #1c1e21; }
+header, main { max-width: 980px; margin: 0 auto; padding: 16px; }
+h1 { margin: 0 0 4px; font-size: 1.5rem; }
+p { margin: 4px 0 12px; color: #555; }
+[hidden] { display: none !important; }
+
+.locais { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
+.locais label { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid #cfd3d9; border-radius: 10px; padding: 10px 16px; font-size: 1.05rem; font-weight: 600; cursor: pointer; }
+.locais label:has(input:checked) { border-color: #1a73e8; background: #e8f0fe; }
+.locais.erro label { border-color: #d93025; }
+.locais input { width: 20px; height: 20px; }
+
+.tabela-wrap { overflow-x: auto; background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; }
+th, td { border: 1px solid #cfd3d9; text-align: center; padding: 0; }
+th { background: #eef0f3; padding: 10px 4px; font-size: .95rem; }
+td.hr { background: #eef0f3; font-weight: 700; width: 48px; padding: 8px 4px; }
+td.cel { height: 46px; min-width: 92px; }
+
+button.livre { width: 100%; height: 46px; border: 0; background: transparent; color: #9aa0a6; cursor: pointer; font-size: .85rem; }
+button.livre:hover { background: #e6f4ea; color: #137333; }
+.ocupado { display: flex; flex-direction: column; justify-content: center; height: 46px; font-size: .8rem; background: #fde7e9; color: #a50e0e; padding: 2px 4px; }
+.ocupado small { color: #7a4b4b; }
+.pendente { background: #fff4d6; color: #8a6100; }
+.pendente small { color: #8a6100; }
+
+.edicao { display: flex; gap: 2px; padding: 2px; height: 46px; }
+.edicao input { flex: 1; min-width: 0; border: 2px solid #1a73e8; border-radius: 6px; padding: 0 6px; font-size: .9rem; }
+.edicao button { border: 0; border-radius: 6px; padding: 0 8px; cursor: pointer; font-size: 1rem; }
+.edicao .ok { background: #1a73e8; color: #fff; }
+.edicao .x { background: #e0e0e0; }
+
+#msg { min-height: 1.4em; font-weight: 600; }
+#msg.ok { color: #137333; }
+#msg.erro, .erro { color: #d93025; }
+
+.card { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 14px; margin: 12px 0; }
+.card h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+.linha:last-child { border-bottom: 0; }
+.acoes { display: flex; gap: 6px; }
+.btn { border: 0; border-radius: 8px; padding: 9px 14px; font-size: .95rem; cursor: pointer; color: #fff; background: #1a73e8; }
+.btn.verde { background: #137333; }
+.btn.verm { background: #d93025; }
+.btn.cinza { background: #6b7280; }
+form.login { display: grid; gap: 8px; max-width: 320px; }
+form.login input { padding: 10px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; }
+.vazio { color: #888; }
+.rodape { text-align: center; font-size: .8rem; color: #999; padding: 12px; }
+.rodape a { color: #999; }
+</style>
+</head>
+<body>
+
+<!-- ===================== TELA DO ALUNO ===================== -->
+<div id="telaAluno">
+  <header>
+    <h1>Agenda de aulas</h1>
+    <p>1) Escolha o local &nbsp;2) Toque em um horário livre &nbsp;3) Digite seu nome e confirme.</p>
+    <div class="locais" id="locais">
+      <label><input type="radio" name="local" value="Buritizeiro"> Buritizeiro</label>
+      <label><input type="radio" name="local" value="Pirapora"> Pirapora</label>
+    </div>
+  </header>
+  <main>
+    <div class="tabela-wrap"><table id="agenda"></table></div>
+    <p id="msg"></p>
+    <p><small>Amarelo = aguardando aprovação · Vermelho = ocupado · Branco = livre</small></p>
+  </main>
+  <div class="rodape"><a href="#admin">área do professor</a></div>
+</div>
+
+<!-- ===================== TELA DO ADMIN ===================== -->
+<div id="telaAdmin" hidden>
+  <header><h1>Painel do administrador</h1></header>
+  <main>
+    <div id="login" class="card">
+      <h2>Entrar</h2>
+      <form class="login" id="formLogin">
+        <input type="email" id="email" placeholder="E-mail" required>
+        <input type="password" id="senha" placeholder="Senha" required>
+        <button class="btn" type="submit">Entrar</button>
+      </form>
+      <p id="erroLogin" class="erro"></p>
+    </div>
+    <div id="painel" hidden>
+      <div class="card"><h2>Pedidos aguardando aprovação</h2><div id="pendentes"></div></div>
+      <div class="card"><h2>Horários aprovados</h2><div id="aprovados"></div></div>
+      <button class="btn cinza" id="sair">Sair</button>
+    </div>
+    <p><a href="#">← voltar para a agenda</a></p>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============ CONFIGURAÇÃO — preencha estes 3 valores ============ */
+const CONFIG = {
+  SUPABASE_URL: "https://SEU-PROJETO.supabase.co",
+  SUPABASE_ANON_KEY: "COLE_AQUI_A_CHAVE_ANON_PUBLIC",
+  NTFY_TOPIC: "agenda-aulas-troque-por-um-nome-secreto"   // mesmo nome que você assinar no app ntfy
+};
+/* ================================================================== */
+
+const DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const HORAS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+/* ---------- alternar entre aluno e admin (#admin) ---------- */
+function rota() {
+  const admin = location.hash === "#admin";
+  document.getElementById("telaAluno").hidden = admin;
+  document.getElementById("telaAdmin").hidden = !admin;
+  if (admin) iniciarAdmin(); else pararAdmin();
+}
+window.addEventListener("hashchange", rota);
+
+/* ====================== ALUNO ====================== */
+let ocupados = {};
+let editando = null;
+const $tabela = document.getElementById("agenda");
+const $msg = document.getElementById("msg");
+const $locais = document.getElementById("locais");
+
+function mostrar(t, tipo) { $msg.textContent = t; $msg.className = tipo || ""; }
+function localSelecionado() { const r = document.querySelector('input[name="local"]:checked'); return r ? r.value : null; }
+
+async function carregar() {
+  const { data, error } = await sb.from("agenda_publica").select("*");
+  if (error) { mostrar("Não foi possível carregar a agenda.", "erro"); return; }
+  ocupados = {};
+  data.forEach(r => { ocupados[r.dia_semana + "-" + r.hora] = r; });
+  if (!editando && !document.getElementById("telaAluno").hidden) desenhar();
+}
+
+function desenhar() {
+  $tabela.innerHTML = "";
+  const cab = document.createElement("tr");
+  const th0 = document.createElement("th"); th0.textContent = "Hr"; cab.appendChild(th0);
+  DIAS.forEach(d => { const th = document.createElement("th"); th.textContent = d; cab.appendChild(th); });
+  $tabela.appendChild(cab);
+
+  HORAS.forEach(h => {
+    const tr = document.createElement("tr");
+    const tdh = document.createElement("td"); tdh.className = "hr"; tdh.textContent = h; tr.appendChild(tdh);
+    for (let d = 1; d <= 6; d++) {
+      const td = document.createElement("td"); td.className = "cel";
+      const chave = d + "-" + h, reg = ocupados[chave];
+      if (reg) {
+        const div = document.createElement("div");
+        div.className = "ocupado" + (reg.status === "pendente" ? " pendente" : "");
+        const a = document.createElement("span"); a.textContent = reg.status === "aprovado" ? reg.nome : "Aguardando";
+        const b = document.createElement("small"); b.textContent = reg.local;
+        div.append(a, b); td.appendChild(div);
+      } else if (editando === chave) {
+        td.appendChild(criarEdicao(d, h));
+      } else {
+        const btn = document.createElement("button");
+        btn.className = "livre"; btn.textContent = "livre";
+        btn.onclick = () => abrirEdicao(d, h);
+        td.appendChild(btn);
+      }
+      tr.appendChild(td);
+    }
+    $tabela.appendChild(tr);
+  });
+}
+
+function abrirEdicao(d, h) {
+  if (!localSelecionado()) {
+    $locais.classList.add("erro");
+    mostrar("Primeiro escolha o local: Buritizeiro ou Pirapora.", "erro");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  $locais.classList.remove("erro"); mostrar("");
+  editando = d + "-" + h; desenhar();
+  const inp = $tabela.querySelector(".edicao input"); if (inp) inp.focus();
+}
+
+function criarEdicao(d, h) {
+  const box = document.createElement("div"); box.className = "edicao";
+  const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = "Seu nome"; inp.maxLength = 80;
+  const ok = document.createElement("button"); ok.className = "ok"; ok.textContent = "✓";
+  const x = document.createElement("button"); x.className = "x"; x.textContent = "✕";
+  ok.onclick = () => reservar(d, h, inp.value);
+  x.onclick = () => { editando = null; desenhar(); };
+  inp.onkeydown = e => { if (e.key === "Enter") reservar(d, h, inp.value); if (e.key === "Escape") x.onclick(); };
+  box.append(inp, ok, x);
+  return box;
+}
+
+async function notificar(nome, dia, hora, local) {
+  try {
+    await fetch("https://ntfy.sh/" + encodeURIComponent(CONFIG.NTFY_TOPIC), {
+      method: "POST",
+      headers: { Title: "Novo pedido de horario", Priority: "high", Click: location.origin + location.pathname + "#admin" },
+      body: `${nome} quer ${dia} às ${hora}h em ${local}`
+    });
+  } catch (e) {}
+}
+
+async function reservar(d, h, nomeBruto) {
+  const nome = nomeBruto.trim(), local = localSelecionado();
+  if (nome.length < 2) { mostrar("Digite seu nome.", "erro"); return; }
+  if (!local) { mostrar("Escolha o local.", "erro"); return; }
+
+  const { error } = await sb.from("agendamentos").insert({ dia_semana: d, hora: h, local, nome });
+  editando = null;
+  if (error) {
+    mostrar(error.code === "23505" ? "Esse horário acabou de ser ocupado. Escolha outro." : "Erro ao enviar o pedido. Tente novamente.", "erro");
+  } else {
+    mostrar("Pedido enviado! Aguarde a aprovação.", "ok");
+    notificar(nome, DIAS[d - 1], h, local);
+  }
+  await carregar();
+}
+
+/* ====================== ADMIN ====================== */
+const $login = document.getElementById("login");
+const $painel = document.getElementById("painel");
+const $pend = document.getElementById("pendentes");
+const $aprov = document.getElementById("aprovados");
+let timerAdmin = null;
+
+const descricao = r => `${DIAS[r.dia_semana - 1]} às ${r.hora}h · ${r.local}`;
+
+function botao(texto, classe, fn) {
+  const b = document.createElement("button"); b.className = "btn " + classe; b.textContent = texto; b.onclick = fn; return b;
+}
+
+function linha(r, botoes) {
+  const div = document.createElement("div"); div.className = "linha";
+  const info = document.createElement("div");
+  const b = document.createElement("strong"); b.textContent = r.nome;
+  const s = document.createElement("span"); s.textContent = descricao(r);
+  info.append(b, document.createElement("br"), s);
+  const acoes = document.createElement("div"); acoes.className = "acoes";
+  botoes.forEach(x => acoes.appendChild(x));
+  div.append(info, acoes);
+  return div;
+}
+
+async function carregarAdmin() {
+  const { data, error } = await sb.from("agendamentos").select("*").order("dia_semana").order("hora");
+  if (error) return;
+  $pend.innerHTML = ""; $aprov.innerHTML = "";
+  const pend = data.filter(r => r.status === "pendente");
+  const aprov = data.filter(r => r.status === "aprovado");
+  if (!pend.length) $pend.innerHTML = '<p class="vazio">Nenhum pedido pendente.</p>';
+  if (!aprov.length) $aprov.innerHTML = '<p class="vazio">Nenhum horário aprovado.</p>';
+
+  pend.forEach(r => $pend.appendChild(linha(r, [
+    botao("Aprovar", "verde", async () => { await sb.from("agendamentos").update({ status: "aprovado" }).eq("id", r.id); carregarAdmin(); }),
+    botao("Recusar", "verm", async () => { await sb.from("agendamentos").delete().eq("id", r.id); carregarAdmin(); })
+  ])));
+  aprov.forEach(r => $aprov.appendChild(linha(r, [
+    botao("Liberar horário", "verm", async () => {
+      if (confirm(`Liberar ${descricao(r)} (${r.nome})?`)) { await sb.from("agendamentos").delete().eq("id", r.id); carregarAdmin(); }
+    })
+  ])));
+}
+
+function mostrarPainel(logado) {
+  $login.hidden = logado; $painel.hidden = !logado;
+  clearInterval(timerAdmin);
+  if (logado) { carregarAdmin(); timerAdmin = setInterval(carregarAdmin, 15000); }
+}
+
+async function iniciarAdmin() {
+  const { data } = await sb.auth.getSession();
+  mostrarPainel(!!data.session);
+}
+function pararAdmin() { clearInterval(timerAdmin); }
+
+document.getElementById("formLogin").onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithPassword({
+    email: document.getElementById("email").value,
+    password: document.getElementById("senha").value
+  });
+  document.getElementById("erroLogin").textContent = error ? "E-mail ou senha incorretos." : "";
+  if (!error) mostrarPainel(true);
+};
+document.getElementById("sair").onclick = async () => { await sb.auth.signOut(); mostrarPainel(false); };
+
+/* ====================== INÍCIO ====================== */
+carregar();
+setInterval(carregar, 20000);
+rota();
+</script>
+</body>
+</html>
