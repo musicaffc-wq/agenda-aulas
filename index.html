@@ -19,6 +19,11 @@ p { margin: 4px 0 12px; color: #555; }
 .marca .titulo h1 { margin: 0; font-size: 1.35rem; color: #5a189a; }
 .marca .titulo span.sub { color: #666; font-size: .95rem; }
 
+.passos { background: #fff8e1; border: 2px solid #f5b800; border-radius: 12px; padding: 10px 14px; margin: 0 0 10px; }
+.passos h2 { margin: 0 0 4px; font-size: 1.05rem; color: #7a5200; }
+.passos ol { margin: 4px 0 6px; padding-left: 22px; font-size: 1rem; line-height: 1.45; }
+.passos p { margin: 0; font-size: .9rem; color: #5f4300; }
+
 .duracao { background: #f3e8ff; color: #5a189a; border-radius: 10px; padding: 8px 12px; font-weight: 600; margin: 0 0 10px; }
 
 .conheca { display: inline-block; background: transparent; color: #7b2cbf; border: 1px solid #c9a6ee; border-radius: 999px; padding: 4px 11px; font-size: .78rem; font-weight: 600; cursor: pointer; font-family: inherit; margin: 0 0 8px; animation: pisca 1.6s ease-in-out infinite; }
@@ -158,7 +163,15 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
     </div>
     <div class="duracao">⏱️ A aula acontece uma vez por semana e tem duração de 50 minutos.</div>
     <button class="conheca" id="btnConheca" type="button">Quem é Léo Café? ↓</button>
-    <p>Toque num horário disponível: a <b>cidade</b> e o número de <b>vagas</b> aparecem em cada horário. Depois digite seu nome e confirme.</p>
+    <div class="passos">
+      <h2>Como marcar sua aula</h2>
+      <ol>
+        <li><b>Toque no horário</b> que você quer (a cidade e as vagas aparecem nele).</li>
+        <li><b>Digite o seu nome</b> dentro do próprio horário.</li>
+        <li><b>Toque no ✓</b> para enviar.</li>
+      </ol>
+      <p>Você mesmo preenche, com o seu nome. O professor confirma depois.</p>
+    </div>
   </header>
   <main>
     <div class="legenda">
@@ -374,7 +387,7 @@ function criarEdicao(d, hh, mm, cidade) {
   const box = mk("div", "edicao");
   box.appendChild(mk("div", "cima", fmt(hh, mm) + " · " + cidade));
   const linha = mk("div", "linha-in");
-  const inp = mk("input"); inp.type = "text"; inp.placeholder = "Seu nome"; inp.maxLength = 80;
+  const inp = mk("input"); inp.type = "text"; inp.placeholder = "Digite seu nome"; inp.maxLength = 80;
   const ok = mk("button", "ok", "✓");
   const x = mk("button", "x", "✕");
   ok.onclick = () => reservar(d, hh, mm, cidade, inp.value);
