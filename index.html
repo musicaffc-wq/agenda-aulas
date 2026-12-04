@@ -789,9 +789,12 @@ async function repetirProximo(origem) {
   const ini = cur.h * 60 + cur.m + 60;
   if (ini > 19 * 60 + 30) { alerta("Não há próximo horário neste dia (o último começa às 19:30)."); return; }
   const nh = Math.floor(ini / 60), nm = ini % 60;
-  const conflito = dadosAdmin.find(r => r.dia_semana === cur.d && (r.tipo === "compromisso" || r.tipo === "bloqueio")
+  const conflitos = dadosAdmin.filter(r => r.dia_semana === cur.d && (r.tipo === "compromisso" || r.tipo === "bloqueio")
     && r.id !== origem.id && Math.abs(minutosDe(r) - ini) < 60);
-  if (conflito) { alerta(`O próximo horário se sobrepõe a "${conflito.nome}" às ${fmt(conflito.hora, conflito.minuto)}.`); return; }
+  if (conflitos.length) {
+    const quais = conflitos.map(r => `${r.nome} (${fmt(r.hora, r.minuto)})`).join(", ");
+    if (!confirm(`O próximo horário (${fmt(nh, nm)}) já tem: ${quais}.\n\nDeseja realmente repetir o compromisso? Ele vai substituir o que está lá.`)) return;
+  }
 
   // copia o que está na tela (se você trocou o ícone/nome/cor, salva aqui também)
   let nome = origem.nome, icone = origem.icone || null, cor = origem.cor || null;
@@ -803,6 +806,10 @@ async function repetirProximo(origem) {
       const { error: e1 } = await sb.from("agendamentos").update({ nome, icone, cor }).eq("id", origem.id);
       if (e1) { alerta("Não foi possível salvar as alterações deste compromisso."); return; }
     }
+  }
+  if (conflitos.length) {
+    const { error: e2 } = await sb.from("agendamentos").delete().in("id", conflitos.map(r => r.id));
+    if (e2) { alerta("Não foi possível substituir o que estava no próximo horário."); return; }
   }
   const { error } = await sb.from("agendamentos").insert({
     dia_semana: cur.d, hora: nh, minuto: nm, tipo: origem.tipo, nome, icone, cor, local: null, status: "aprovado"
