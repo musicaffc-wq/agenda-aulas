@@ -757,9 +757,15 @@ function renderSlot() {
     const nome = (formComp.nome || "").trim() || "Compromisso";
     const cor = /^#[0-9a-f]{6}$/i.test(formComp.cor) ? formComp.cor : "#93c5fd";
     const dados = { nome, icone: (formComp.icone || "").trim() || null, cor };
-    const conflito = dadosAdmin.find(r => r.dia_semana === s.d && (r.tipo === "compromisso" || r.tipo === "bloqueio")
+    const conflitos = dadosAdmin.filter(r => r.dia_semana === s.d && (r.tipo === "compromisso" || r.tipo === "bloqueio")
       && !(comp && r.id === comp.id) && Math.abs(minutosDe(r) - (s.h * 60 + s.m)) < 60);
-    if (conflito) { alerta(`Esse horário se sobrepõe a "${conflito.nome}" às ${fmt(conflito.hora, conflito.minuto)}. Edite aquele compromisso ou remova-o antes.`); return; }
+    const outroComp = conflitos.find(r => r.tipo === "compromisso");
+    if (outroComp) { alerta(`Esse horário se sobrepõe a "${outroComp.nome}" às ${fmt(outroComp.hora, outroComp.minuto)}. Edite aquele compromisso ou remova-o antes.`); return; }
+    if (conflitos.length) {
+      if (!confirm("Este horário está bloqueado.\n\nDeseja colocar o compromisso mesmo assim? O bloqueio será substituído.")) return;
+      const { error: e0 } = await sb.from("agendamentos").delete().in("id", conflitos.map(r => r.id));
+      if (e0) { alerta("Não foi possível substituir o bloqueio."); return; }
+    }
     if (comp) await executar(sb.from("agendamentos").update(dados).eq("id", comp.id));
     else await executar(sb.from("agendamentos").insert(baseSlot(Object.assign({ tipo: "compromisso", local: null, status: "aprovado" }, dados))));
   }));
@@ -793,7 +799,11 @@ async function repetirProximo(origem) {
     && r.id !== origem.id && Math.abs(minutosDe(r) - ini) < 60);
   if (conflitos.length) {
     const quais = conflitos.map(r => `${r.nome} (${fmt(r.hora, r.minuto)})`).join(", ");
-    if (!confirm(`O próximo horário (${fmt(nh, nm)}) já tem: ${quais}.\n\nDeseja realmente repetir o compromisso? Ele vai substituir o que está lá.`)) return;
+    const soBloqueio = conflitos.every(r => r.tipo === "bloqueio");
+    const texto = soBloqueio
+      ? `O próximo horário (${fmt(nh, nm)}) está bloqueado.\n\nDeseja repetir o compromisso mesmo assim? O bloqueio será substituído.`
+      : `O próximo horário (${fmt(nh, nm)}) já tem: ${quais}.\n\nDeseja realmente repetir o compromisso? Ele vai substituir o que está lá.`;
+    if (!confirm(texto)) return;
   }
 
   // copia o que está na tela (se você trocou o ícone/nome/cor, salva aqui também)
