@@ -471,10 +471,13 @@ let rascunho = {};
 let slotAtual = null;       // { d, h, m }
 let editandoId = null;
 let soUmMarcado = false;
-let formComp = { icone: "", nome: "", cor: "#93c5fd" };
+let formComp = { icone: "", nome: "", cor: "#93c5fd", dur: 60 };
+let durBloqueio = 60;
 let formCompChave = "";
 
 const minutosDe = r => r.hora * 60 + r.minuto;
+const duracaoDe = r => r.duracao || 60;
+const sobrepoe = (r, ini, dur) => minutosDe(r) < ini + dur && ini < minutosDe(r) + duracaoDe(r);
 const descricao = r => `${DIAS[r.dia_semana - 1]} às ${fmt(r.hora, r.minuto)}${r.local ? " · " + r.local : ""}`;
 
 function botao(texto, classe, fn) {
@@ -538,13 +541,13 @@ function descCelula(d, hh, mm) {
   const tag = reserva ? "Só " + reserva.local : "";
   const pend = alunos.some(r => r.status === "pendente") ? " · aguard." : "";
 
-  if (comp) return { cls: "c-comp", style: "background:" + (comp.cor || "#e5e7eb"), t1: ((comp.icone || "") + " " + comp.nome).trim(), t2: alunos.length ? alunos.length + " aluno(s)" : tag };
+  if (comp) return { cls: "c-comp", style: "background:" + (comp.cor || "#e5e7eb"), t1: ((comp.icone || "") + " " + comp.nome).trim(), t2: alunos.length ? alunos.length + " aluno(s)" : [duracaoDe(comp) === 30 ? "30 min" : "", tag].filter(Boolean).join(" · ") };
   if (alunos.length >= 2) return { cls: "c-lotado", t1: alunos.map(r => r.nome).join(", "), t2: "2/2" + pend + (tag ? " · " + tag : "") };
   if (alunos.length === 1 && bloq) return { cls: "c-indiv", t1: "👤 " + alunos[0].nome, t2: "só 1 aluno · " + alunos[0].local + pend };
   if (alunos.length === 1) return { cls: "c-vaga", t1: alunos[0].nome, t2: "1/2 · " + alunos[0].local + pend };
-  if (bloq) return { cls: "c-bloq", t1: "🚫 Bloqueado", t2: tag };
+  if (bloq) return { cls: "c-bloq", t1: "🚫 Bloqueado", t2: [duracaoDe(bloq) === 30 ? "30 min" : "", tag].filter(Boolean).join(" · ") };
 
-  const cont = dadosAdmin.find(r => r.dia_semana === d && r.tipo !== "reserva" && minutosDe(r) === ini - 30);
+  const cont = dadosAdmin.find(r => r.dia_semana === d && r.tipo !== "reserva" && duracaoDe(r) === 60 && minutosDe(r) === ini - 30);
   if (cont) {
     const st = cont.tipo === "compromisso" ? "background:" + (cont.cor || "#e5e7eb") + ";opacity:.55" : "";
     return { cls: "c-cont", style: st, t1: "↓ continua", t2: tag, origem: { h: cont.hora, m: cont.minuto } };
@@ -559,7 +562,7 @@ function temBloqueio(d, hh, mm) {
 async function bloquearVarios(lista, texto) {
   if (!lista.length) { alerta("Não há horários para bloquear aqui."); return; }
   if (!confirm(`Bloquear ${texto}? Ninguém mais poderá pedir (${lista.length} horário(s)). Quem já marcou continua marcado.`)) return;
-  const linhas = lista.map(([d, h, m]) => ({ dia_semana: d, hora: h, minuto: m, tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado" }));
+  const linhas = lista.map(([d, h, m]) => ({ dia_semana: d, hora: h, minuto: m, tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado", duracao: meias ? 30 : 60 }));
   const { error } = await sb.from("agendamentos").insert(linhas);
   if (error) alerta("Não foi possível bloquear. Atualize a página e tente de novo.");
   carregarAdmin();
@@ -618,6 +621,18 @@ function abrirSlot(d, h, m) {
 const linhasDoSlot = () => dadosAdmin.filter(r => r.dia_semana === slotAtual.d && r.hora === slotAtual.h && r.minuto === slotAtual.m);
 const baseSlot = (extra) => Object.assign({ dia_semana: slotAtual.d, hora: slotAtual.h, minuto: slotAtual.m }, extra);
 
+function chipsDuracao(valor, aoMudar) {
+  const caixa = document.createElement("div"); caixa.style.margin = "8px 0";
+  const rot = document.createElement("div"); rot.textContent = "Duração:"; rot.style.fontSize = ".85rem"; rot.style.marginBottom = "4px";
+  const box = document.createElement("div"); box.className = "chips";
+  [[60, "1 hora"], [30, "Meia hora (30 min)"]].forEach(([v, t]) => {
+    const b = document.createElement("button"); b.className = "chip" + (valor === v ? " ativo" : ""); b.textContent = t;
+    b.onclick = () => aoMudar(v); box.appendChild(b);
+  });
+  caixa.append(rot, box);
+  return caixa;
+}
+
 function secao(titulo) {
   const s = document.createElement("div"); s.className = "secao";
   if (titulo) { const h = document.createElement("h3"); h.textContent = titulo; s.appendChild(h); }
@@ -638,7 +653,7 @@ function renderSlot() {
   const comp = lista.find(r => r.tipo === "compromisso");
   const reserva = lista.find(r => r.tipo === "reserva");
 
-  document.getElementById("slotTitulo").textContent = `${DIAS[s.d - 1]} às ${fmt(s.h, s.m)} (dura 1 hora)`;
+  document.getElementById("slotTitulo").textContent = `${DIAS[s.d - 1]} às ${fmt(s.h, s.m)} `;
   const partes = [];
   if (comp) partes.push("Compromisso: " + comp.nome);
   if (bloqueio) partes.push("Bloqueado para novos pedidos");
@@ -726,7 +741,7 @@ function renderSlot() {
   const chave = [s.d, s.h, s.m, comp ? comp.id : "novo"].join("-");
   if (formCompChave !== chave) {
     formCompChave = chave;
-    formComp = comp ? { icone: comp.icone || "", nome: comp.nome, cor: comp.cor || "#93c5fd" } : { icone: "", nome: "", cor: "#93c5fd" };
+    formComp = comp ? { icone: comp.icone || "", nome: comp.nome, cor: comp.cor || "#93c5fd", dur: duracaoDe(comp) } : { icone: "", nome: "", cor: "#93c5fd", dur: 60 };
   }
   const sc = secao(comp ? "Compromisso neste horário" : "Colocar um compromisso (almoço, descanso, ensaio...)");
   const grade = document.createElement("div"); grade.className = "icones";
@@ -736,7 +751,7 @@ function renderSlot() {
     const e = document.createElement("b"); e.textContent = ic.i;
     const n = document.createElement("span"); n.textContent = ic.n;
     b.append(e, n);
-    b.onclick = () => { formComp = { icone: ic.i, nome: ic.n, cor: ic.c }; renderSlot(); };
+    b.onclick = () => { formComp = { icone: ic.i, nome: ic.n, cor: ic.c, dur: formComp.dur }; renderSlot(); };
     grade.appendChild(b);
   });
   sc.appendChild(grade);
@@ -751,14 +766,15 @@ function renderSlot() {
   inpCor.oninput = () => { formComp.cor = inpCor.value; };
   lf.append(inpIcone, inpNome, inpCor);
   sc.appendChild(lf);
+  sc.appendChild(chipsDuracao(formComp.dur, v => { formComp.dur = v; renderSlot(); }));
 
   const ac = document.createElement("div"); ac.className = "acoes"; ac.style.marginTop = "8px";
   ac.appendChild(botao(comp ? "Salvar alterações" : "Salvar compromisso", "verde", async () => {
     const nome = (formComp.nome || "").trim() || "Compromisso";
     const cor = /^#[0-9a-f]{6}$/i.test(formComp.cor) ? formComp.cor : "#93c5fd";
-    const dados = { nome, icone: (formComp.icone || "").trim() || null, cor };
+    const dados = { nome, icone: (formComp.icone || "").trim() || null, cor, duracao: formComp.dur === 30 ? 30 : 60 };
     const conflitos = dadosAdmin.filter(r => r.dia_semana === s.d && (r.tipo === "compromisso" || r.tipo === "bloqueio")
-      && !(comp && r.id === comp.id) && Math.abs(minutosDe(r) - (s.h * 60 + s.m)) < 60);
+      && !(comp && r.id === comp.id) && sobrepoe(r, s.h * 60 + s.m, dados.duracao));
     const outroComp = conflitos.find(r => r.tipo === "compromisso");
     if (outroComp) { alerta(`Esse horário se sobrepõe a "${outroComp.nome}" às ${fmt(outroComp.hora, outroComp.minuto)}. Edite aquele compromisso ou remova-o antes.`); return; }
     if (conflitos.length) {
@@ -768,6 +784,7 @@ function renderSlot() {
     }
     if (comp) await executar(sb.from("agendamentos").update(dados).eq("id", comp.id));
     else await executar(sb.from("agendamentos").insert(baseSlot(Object.assign({ tipo: "compromisso", local: null, status: "aprovado" }, dados))));
+    if (dados.duracao === 30) await garantirMeias();
   }));
   if (comp) ac.appendChild(botao("Remover compromisso", "verm", () => executar(sb.from("agendamentos").delete().eq("id", comp.id))));
   sc.appendChild(ac);
@@ -775,10 +792,17 @@ function renderSlot() {
 
   /* 4) bloqueio simples e repetir */
   const sb2 = secao("Bloqueio e repetição");
+  if (!bloqueio && !comp) sb2.appendChild(chipsDuracao(durBloqueio, v => { durBloqueio = v; renderSlot(); }));
   const ac2 = document.createElement("div"); ac2.className = "acoes";
   if (bloqueio) ac2.appendChild(botao("Desbloquear horário", "verde", () => executar(sb.from("agendamentos").delete().eq("id", bloqueio.id))));
-  else if (!comp) ac2.appendChild(botao("Bloquear horário", "verm", () => executar(sb.from("agendamentos").insert(baseSlot({ tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado" })))));
-  if (comp || bloqueio) ac2.appendChild(botao("Repetir no próximo horário (+1h)", "", () => repetirProximo(comp || bloqueio)));
+  else if (!comp) ac2.appendChild(botao("Bloquear horário", "verm", async () => {
+    await executar(sb.from("agendamentos").insert(baseSlot({ tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado", duracao: durBloqueio })));
+    if (durBloqueio === 30) await garantirMeias();
+  }));
+  if (comp || bloqueio) {
+    const durRep = comp ? (formComp.dur === 30 ? 30 : 60) : duracaoDe(bloqueio);
+    ac2.appendChild(botao("Repetir no próximo horário (+" + (durRep === 30 ? "30 min" : "1h") + ")", "", () => repetirProximo(comp || bloqueio)));
+  }
   if (!ac2.children.length) { const p = document.createElement("p"); p.textContent = "Remova o compromisso para poder bloquear só o horário."; sb2.appendChild(p); }
   sb2.appendChild(ac2);
   corpo.appendChild(sb2);
@@ -792,11 +816,13 @@ async function definirReserva(v, reserva) {
 
 async function repetirProximo(origem) {
   const cur = slotAtual;
-  const ini = cur.h * 60 + cur.m + 60;
+  let dur = duracaoDe(origem);
+  if (origem.tipo === "compromisso") dur = formComp.dur === 30 ? 30 : 60;   // usa o que está na tela
+  const ini = cur.h * 60 + cur.m + dur;
   if (ini > 19 * 60 + 30) { alerta("Não há próximo horário neste dia (o último começa às 19:30)."); return; }
   const nh = Math.floor(ini / 60), nm = ini % 60;
   const conflitos = dadosAdmin.filter(r => r.dia_semana === cur.d && (r.tipo === "compromisso" || r.tipo === "bloqueio")
-    && r.id !== origem.id && Math.abs(minutosDe(r) - ini) < 60);
+    && r.id !== origem.id && sobrepoe(r, ini, dur));
   if (conflitos.length) {
     const quais = conflitos.map(r => `${r.nome} (${fmt(r.hora, r.minuto)})`).join(", ");
     const soBloqueio = conflitos.every(r => r.tipo === "bloqueio");
@@ -806,14 +832,14 @@ async function repetirProximo(origem) {
     if (!confirm(texto)) return;
   }
 
-  // copia o que está na tela (se você trocou o ícone/nome/cor, salva aqui também)
+  // copia o que está na tela (se você trocou ícone/nome/cor/duração, salva aqui também)
   let nome = origem.nome, icone = origem.icone || null, cor = origem.cor || null;
   if (origem.tipo === "compromisso") {
     nome = (formComp.nome || "").trim() || origem.nome;
     icone = (formComp.icone || "").trim() || null;
     cor = /^#[0-9a-f]{6}$/i.test(formComp.cor) ? formComp.cor : (origem.cor || "#93c5fd");
-    if (nome !== origem.nome || icone !== (origem.icone || null) || cor !== (origem.cor || null)) {
-      const { error: e1 } = await sb.from("agendamentos").update({ nome, icone, cor }).eq("id", origem.id);
+    if (nome !== origem.nome || icone !== (origem.icone || null) || cor !== (origem.cor || null) || dur !== duracaoDe(origem)) {
+      const { error: e1 } = await sb.from("agendamentos").update({ nome, icone, cor, duracao: dur }).eq("id", origem.id);
       if (e1) { alerta("Não foi possível salvar as alterações deste compromisso."); return; }
     }
   }
@@ -822,16 +848,24 @@ async function repetirProximo(origem) {
     if (e2) { alerta("Não foi possível substituir o que estava no próximo horário."); return; }
   }
   const { error } = await sb.from("agendamentos").insert({
-    dia_semana: cur.d, hora: nh, minuto: nm, tipo: origem.tipo, nome, icone, cor, local: null, status: "aprovado"
+    dia_semana: cur.d, hora: nh, minuto: nm, tipo: origem.tipo, nome, icone, cor, duracao: dur, local: null, status: "aprovado"
   });
   if (error) { alerta("Não foi possível repetir. Atualize a página e tente de novo."); return; }
   slotAtual = { d: cur.d, h: nh, m: nm };   // abre o horário seguinte, já com o mesmo compromisso
   await carregarAdmin();
+  if (dur === 30) await garantirMeias();
 }
 
 document.getElementById("slotFechar").onclick = () => { dlg.close(); slotAtual = null; editandoId = null; };
 
 /* ---------- meias horas ---------- */
+async function garantirMeias() {
+  if (meias) return;
+  await sb.from("config").upsert({ chave: "meias", valor: "sim" });
+  await carregarAdmin();
+  alerta('Liguei "Mostrar meias horas" para você ver os horários das :30 (os alunos também passam a ver).');
+}
+
 document.getElementById("chkMeias").onchange = async e => {
   const { error } = await sb.from("config").upsert({ chave: "meias", valor: e.target.checked ? "sim" : "nao" });
   if (error) alerta("Não foi possível salvar essa opção.");
