@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agenda de aulas</title>
+<title>Aulas de Música - Agenda</title>
 <style>
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f4f5f7; color: #1c1e21; }
@@ -12,27 +12,48 @@ h1 { margin: 0 0 4px; font-size: 1.5rem; }
 p { margin: 4px 0 12px; color: #555; }
 [hidden] { display: none !important; }
 
+.marca { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 10px 14px; margin-bottom: 12px; }
+.marca img { height: 96px; width: auto; border-radius: 8px; flex: none; }
+.marca .titulo { display: flex; flex-direction: column; gap: 2px; }
+.marca .titulo .icone { font-size: 1.6rem; line-height: 1; color: #7b2cbf; }
+.marca .titulo h1 { margin: 0; font-size: 1.35rem; color: #5a189a; }
+.marca .titulo span.sub { color: #666; font-size: .95rem; }
+
 .locais { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
 .locais label { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid #cfd3d9; border-radius: 10px; padding: 10px 16px; font-size: 1.05rem; font-weight: 600; cursor: pointer; }
 .locais label:has(input:checked) { border-color: #1a73e8; background: #e8f0fe; }
 .locais.erro label { border-color: #d93025; }
 .locais input { width: 20px; height: 20px; }
 
+.legenda { display: flex; flex-wrap: wrap; gap: 10px; font-size: .85rem; margin: 6px 0 0; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
+
 .tabela-wrap { overflow-x: auto; background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-table { border-collapse: collapse; width: 100%; min-width: 640px; }
+table { border-collapse: collapse; width: 100%; min-width: 700px; }
 th, td { border: 1px solid #cfd3d9; text-align: center; padding: 0; }
-th { background: #eef0f3; padding: 10px 4px; font-size: .95rem; }
-td.hr { background: #eef0f3; font-weight: 700; width: 56px; padding: 8px 4px; }
-td.cel { height: 46px; min-width: 92px; }
+th { background: #eef0f3; padding: 10px 4px; font-size: .9rem; }
+td.hr { background: #eef0f3; font-weight: 700; width: 56px; padding: 6px 2px; font-size: .85rem; }
+td.hr.clic, th.clic { cursor: pointer; }
+td.hr.clic:hover, th.clic:hover { background: #dde3ea; }
+td.cel { height: 52px; min-width: 82px; }
 
-button.livre { width: 100%; height: 46px; border: 0; background: transparent; color: #9aa0a6; cursor: pointer; font-size: .85rem; }
-button.livre:hover { background: #e6f4ea; color: #137333; }
-.ocupado { display: flex; flex-direction: column; justify-content: center; height: 46px; font-size: .8rem; background: #fde7e9; color: #a50e0e; padding: 2px 4px; }
-.ocupado small { color: #7a4b4b; }
-.pendente { background: #fff4d6; color: #8a6100; }
-.pendente small { color: #8a6100; }
+.slot { width: 100%; min-height: 52px; border: 0; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 2px 3px; font-size: .78rem; line-height: 1.15; background: transparent; font-family: inherit; }
+.slot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.slot small { font-size: .68rem; opacity: .85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot:disabled { cursor: not-allowed; }
+.c-livre { background: #e6f4ea; color: #137333; }
+.c-livre:hover:not(:disabled) { background: #ceead6; }
+.c-vaga { background: #fff4d6; color: #8a6100; }
+.c-vaga:hover:not(:disabled) { background: #ffe9a8; }
+.c-indiv { background: #e9d5ff; color: #6b21a8; }
+.c-lotado { background: #fde7e9; color: #a50e0e; }
+.c-bloq { background: #e5e7eb; color: #374151; }
+.c-off { background: #f3f4f6; color: #9ca3af; }
+.c-cont { background: repeating-linear-gradient(45deg, #f3f4f6, #f3f4f6 6px, #e5e7eb 6px, #e5e7eb 12px); color: #6b7280; }
+.c-comp { color: #1f2937; }
 
-.edicao { display: flex; gap: 2px; padding: 2px; height: 46px; }
+.edicao { display: flex; gap: 2px; padding: 2px; height: 52px; }
 .edicao input { flex: 1; min-width: 0; border: 2px solid #1a73e8; border-radius: 6px; padding: 0 6px; font-size: .9rem; }
 .edicao button { border: 0; border-radius: 6px; padding: 0 8px; cursor: pointer; font-size: 1rem; }
 .edicao .ok { background: #1a73e8; color: #fff; }
@@ -42,47 +63,57 @@ button.livre:hover { background: #e6f4ea; color: #137333; }
 #msg.ok { color: #137333; }
 #msg.erro, .erro { color: #d93025; }
 
+.pedido { background: #fff; border-left: 4px solid #1a73e8; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 10px 12px; margin: 8px 0; }
+.pedido small { color: #666; display: block; margin: 4px 0 8px; }
+.pedido .form { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.pedido input, .pedido select { padding: 9px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; }
+.pedido input { flex: 1 1 140px; min-width: 0; }
+
 .card { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 14px; margin: 12px 0; }
 .card h2 { margin: 0 0 10px; font-size: 1.1rem; }
 .linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eee; flex-wrap: wrap; }
 .linha:last-child { border-bottom: 0; }
-.acoes { display: flex; gap: 6px; }
-.btn { border: 0; border-radius: 8px; padding: 9px 14px; font-size: .95rem; cursor: pointer; color: #fff; background: #1a73e8; }
+.acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn { border: 0; border-radius: 8px; padding: 9px 14px; font-size: .95rem; cursor: pointer; color: #fff; background: #1a73e8; font-family: inherit; }
 .btn.verde { background: #137333; }
 .btn.verm { background: #d93025; }
 .btn.cinza { background: #6b7280; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
 form.login { display: grid; gap: 8px; max-width: 320px; }
 form.login input { padding: 10px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; }
 .vazio { color: #888; }
-button.livre { background: #e6f4ea; color: #137333; font-weight: 600; }
-button.livre:hover { background: #ceead6; }
-button.livre.vaga { background: #fff4d6; color: #8a6100; }
-button.livre.vaga:hover { background: #ffe9a8; }
-.legenda { display: flex; flex-wrap: wrap; gap: 10px; font-size: .85rem; margin: 6px 0 0; }
-.legenda span { display: inline-flex; align-items: center; gap: 6px; }
-.legenda i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
-th.clic, td.hr.clic { cursor: pointer; }
-th.clic:hover, td.hr.clic:hover { background: #dde3ea; }
-.fechado { background: #e5e7eb; color: #374151; }
-dialog { border: 0; border-radius: 12px; padding: 16px; width: min(94vw, 440px); box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+.rodape { text-align: center; font-size: .8rem; color: #999; padding: 12px; }
+.rodape a { color: #999; }
+
+/* janela do horário (admin) */
+dialog { border: 0; border-radius: 12px; padding: 16px; width: min(94vw, 460px); max-height: 92vh; overflow: auto; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
 dialog::backdrop { background: rgba(0,0,0,.5); }
 dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.secao { border: 1px solid #e1e4e8; border-radius: 10px; padding: 10px; margin: 10px 0; }
+.secao h3 { margin: 0 0 8px; font-size: .95rem; color: #374151; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 2px solid #cfd3d9; background: #fff; border-radius: 999px; padding: 7px 12px; font-size: .9rem; cursor: pointer; font-family: inherit; }
+.chip.ativo { border-color: #1a73e8; background: #e8f0fe; font-weight: 700; }
+.icones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.icone-btn { border: 2px solid #e1e4e8; background: #fff; border-radius: 10px; padding: 6px 2px; cursor: pointer; font-size: .72rem; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.icone-btn b { font-size: 1.3rem; font-weight: 400; }
+.icone-btn.ativo { border-color: #7b2cbf; background: #f3e8ff; font-weight: 700; }
+.linha-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.linha-form input[type=text] { flex: 1 1 120px; min-width: 0; padding: 9px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; }
+.linha-form input[type=color] { width: 46px; height: 40px; padding: 2px; border: 1px solid #cfd3d9; border-radius: 8px; background: #fff; }
 .vaga-box { border: 1px solid #cfd3d9; border-radius: 8px; padding: 10px; margin: 8px 0; }
 .vaga-info { margin: 6px 0; }
 .vaga-form { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 .vaga-form input { flex: 1 1 140px; min-width: 0; padding: 9px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; }
 .vaga-form select { padding: 9px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; }
-#slotAviso { font-weight: 600; }
 .opcao-unico { display: flex; gap: 6px; align-items: flex-start; background: #f3e8ff; border-radius: 8px; padding: 8px; font-size: .9rem; margin: 4px 0 8px; }
 .opcao-unico input { margin-top: 3px; }
-.marca { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 10px 14px; margin-bottom: 12px; }
-.marca img { height: 96px; width: auto; border-radius: 8px; flex: none; }
-.marca .titulo { display: flex; flex-direction: column; gap: 2px; }
-.marca .titulo .icone { font-size: 1.6rem; line-height: 1; color: #7b2cbf; }
-.marca .titulo h1 { margin: 0; font-size: 1.35rem; color: #5a189a; }
-.marca .titulo span.sub { color: #666; font-size: .95rem; }
-.rodape { text-align: center; font-size: .8rem; color: #999; padding: 12px; }
-.rodape a { color: #999; }
+#slotAviso { font-weight: 600; margin: 4px 0; }
+
+/* mensalidades */
+.mensal-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eee; }
+.mensal-linha input { width: 110px; padding: 8px; font-size: 1rem; border: 1px solid #cfd3d9; border-radius: 8px; text-align: right; }
+.mensal-total { display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 700; padding-top: 12px; }
 </style>
 </head>
 <body>
@@ -110,10 +141,10 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
       <span><i style="background:#fff4d6"></i> 1 vaga (cabe mais uma pessoa)</span>
       <span><i style="background:#fde7e9"></i> Indisponível</span>
     </div>
-    <p><small>Seu pedido só vale depois da aprovação do professor.</small></p>
+    <p><small>Cada aula dura 1 hora. Seu pedido só vale depois da aprovação do professor.</small></p>
     <div class="tabela-wrap"><table id="agenda"></table></div>
     <p id="msg"></p>
-    
+    <div id="meusPedidos"></div>
   </main>
   <div class="rodape"><a href="#admin">área do professor</a></div>
 </div>
@@ -131,14 +162,35 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
       </form>
       <p id="erroLogin" class="erro"></p>
     </div>
+
     <div id="painel" hidden>
       <div class="card">
         <h2>Todos os horários</h2>
-        <p>Toque em qualquer horário para <b>adicionar o nome de até 2 alunos</b>, remover alguém ou <b>bloquear</b> o horário (ninguém mais consegue pedir). Toque no nome do dia ou na hora para bloquear vários de uma vez.</p>
+        <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+          <input type="checkbox" id="chkMeias" style="width:20px;height:20px"> Mostrar meias horas (8:30, 9:30...) — vale também para os alunos
+        </label>
+        <p>Toque em qualquer horário para adicionar alunos, reservar o local (Buritizeiro/Pirapora), colocar um compromisso (almoço, descanso...) ou bloquear. Toque no dia ou na hora para bloquear vários de uma vez.</p>
+        <div class="legenda" style="margin-bottom:8px">
+          <span><i style="background:#e6f4ea"></i> Livre</span>
+          <span><i style="background:#fff4d6"></i> 1 aluno (cabe mais 1)</span>
+          <span><i style="background:#e9d5ff"></i> Só 1 aluno (fechado)</span>
+          <span><i style="background:#fde7e9"></i> 2 alunos</span>
+          <span><i style="background:#e5e7eb"></i> Bloqueado</span>
+          <span><i style="background:#93c5fd"></i> Compromisso (cor sua)</span>
+        </div>
         <div class="tabela-wrap"><table id="gradeAdmin"></table></div>
       </div>
+
       <div class="card"><h2>Pedidos aguardando aprovação</h2><div id="pendentes"></div></div>
-      <div class="card"><h2>Horários aprovados</h2><div id="aprovados"></div></div>
+      <div class="card"><h2>Alunos aprovados</h2><div id="aprovados"></div></div>
+
+      <div class="card" id="mensal">
+        <h2>Mensalidades</h2>
+        <p><small>Só você vê estes valores (ficam numa tabela protegida do Supabase, nunca na agenda dos alunos). A lista traz os alunos aprovados; digite o valor em reais.</small></p>
+        <div id="mensalLista"></div>
+        <div class="mensal-total"><span>Total mensal</span><span id="mensalTotal">R$ 0,00</span></div>
+      </div>
+
       <button class="btn cinza" id="sair">Sair</button>
     </div>
     <p><a href="#">← voltar para a agenda</a></p>
@@ -147,10 +199,9 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
 
 <dialog id="dlgSlot">
   <h2 id="slotTitulo"></h2>
-  <div id="slotCorpo"></div>
   <p id="slotAviso"></p>
-  <div class="acoes" style="justify-content:space-between;margin-top:8px">
-    <button class="btn" id="slotBloq"></button>
+  <div id="slotCorpo"></div>
+  <div class="acoes" style="justify-content:flex-end;margin-top:8px">
     <button class="btn cinza" id="slotFechar">Fechar</button>
   </div>
 </dialog>
@@ -166,8 +217,31 @@ const CONFIG = {
 /* ================================================================== */
 
 const DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-const HORAS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+const pad = n => (n < 10 ? "0" : "") + n;
+const fmt = (h, m) => h + ":" + pad(m);
+let meias = false;
+
+// Horários mostrados: de 8:00 até 19:00 (19:30 se as meias horas estiverem ligadas). Sem 20h.
+function linhasTempo() {
+  const out = [];
+  for (let h = 8; h <= 19; h++) { out.push([h, 0]); if (meias) out.push([h, 30]); }
+  return out;
+}
+
+async function carregarConfig() {
+  const { data } = await sb.from("config").select("*");
+  const r = (data || []).find(x => x.chave === "meias");
+  meias = !!r && r.valor === "sim";
+}
+
+function uuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16);
+  });
+}
 
 /* ---------- alternar entre aluno e admin (#admin) ---------- */
 function rota() {
@@ -181,6 +255,7 @@ window.addEventListener("hashchange", rota);
 /* ====================== ALUNO ====================== */
 let ocupados = {};
 let editando = null;
+let meusPedidos = [];   // só em memória: some ao recarregar ou fechar a página
 const $tabela = document.getElementById("agenda");
 const $msg = document.getElementById("msg");
 const $locais = document.getElementById("locais");
@@ -188,111 +263,223 @@ const $locais = document.getElementById("locais");
 function mostrar(t, tipo) { $msg.textContent = t; $msg.className = tipo || ""; }
 function localSelecionado() { const r = document.querySelector('input[name="local"]:checked'); return r ? r.value : null; }
 
+document.querySelectorAll('input[name="local"]').forEach(r => r.addEventListener("change", () => { if (!editando) desenharAluno(); }));
+
 async function carregar() {
+  await carregarConfig();
   const { data, error } = await sb.from("agenda_publica").select("*");
   if (error) { mostrar("Não foi possível carregar a agenda.", "erro"); return; }
   ocupados = {};
-  data.forEach(r => { ocupados[r.dia_semana + "-" + r.hora] = r; });
-  if (!editando && !document.getElementById("telaAluno").hidden) desenhar();
+  data.forEach(r => { ocupados[r.dia_semana + "-" + r.hora + "-" + r.minuto] = r; });
+  if (!editando && !document.getElementById("telaAluno").hidden) desenharAluno();
 }
 
-function desenhar() {
+function celulaAluno(d, hh, mm) {
+  const td = document.createElement("td"); td.className = "cel";
+  const key = d + "-" + hh + "-" + mm;
+  const reg = ocupados[key] || { ocupadas: 0, fechado: false, local_reservado: null };
+  const loc = localSelecionado();
+  const indisp = reg.fechado || reg.ocupadas >= 2;
+  const outroLocal = reg.local_reservado && loc && reg.local_reservado !== loc;
+
+  const btn = document.createElement("button");
+  const a = document.createElement("span");
+  btn.appendChild(a);
+
+  if (indisp) {
+    btn.className = "slot c-lotado"; btn.disabled = true; a.textContent = "Indisponível";
+  } else if (outroLocal) {
+    btn.className = "slot c-off"; btn.disabled = true; a.textContent = "Indisponível";
+    const b = document.createElement("small"); b.textContent = "Só " + reg.local_reservado; btn.appendChild(b);
+  } else if (editando === key) {
+    td.appendChild(criarEdicao(d, hh, mm));
+    return td;
+  } else {
+    const umaVaga = reg.ocupadas === 1;
+    btn.className = "slot " + (umaVaga ? "c-vaga" : "c-livre");
+    a.textContent = umaVaga ? "1 vaga" : "livre";
+    if (reg.local_reservado) { const b = document.createElement("small"); b.textContent = "Só " + reg.local_reservado; btn.appendChild(b); }
+    btn.onclick = () => abrirEdicao(d, hh, mm, reg);
+  }
+  td.appendChild(btn);
+  return td;
+}
+
+function desenharAluno() {
   $tabela.innerHTML = "";
   const cab = document.createElement("tr");
-  const th0 = document.createElement("th"); th0.textContent = "Hora"; cab.appendChild(th0);
-  DIAS.forEach(d => { const th = document.createElement("th"); th.textContent = d; cab.appendChild(th); });
+  const th = t => { const e = document.createElement("th"); e.textContent = t; return e; };
+  cab.appendChild(th("Hora"));
+  DIAS.forEach(d => cab.appendChild(th(d)));
+  cab.appendChild(th("Hora"));
   $tabela.appendChild(cab);
 
-  HORAS.forEach(h => {
+  linhasTempo().forEach(([hh, mm]) => {
     const tr = document.createElement("tr");
-    const tdh = document.createElement("td"); tdh.className = "hr"; tdh.textContent = h; tr.appendChild(tdh);
-    for (let d = 1; d <= 6; d++) {
-      const td = document.createElement("td"); td.className = "cel";
-      const chave = d + "-" + h, reg = ocupados[chave];
-      const cheio = reg && (reg.fechado || reg.ocupadas >= 2);
-      if (cheio) {
-        // Privacidade: o aluno só vê que o horário está ocupado (sem nome, sem local, sem status).
-        const div = document.createElement("div");
-        div.className = "ocupado";
-        const a = document.createElement("span"); a.textContent = "Indisponível";
-        div.appendChild(a);
-        td.appendChild(div);
-      } else if (editando === chave) {
-        td.appendChild(criarEdicao(d, h));
-      } else {
-        const btn = document.createElement("button");
-        const umaVaga = reg && reg.ocupadas === 1;
-        btn.className = "livre" + (umaVaga ? " vaga" : ""); btn.textContent = umaVaga ? "1 vaga" : "livre";
-        btn.onclick = () => abrirEdicao(d, h);
-        td.appendChild(btn);
-      }
-      tr.appendChild(td);
-    }
+    const tdh = () => { const e = document.createElement("td"); e.className = "hr"; e.textContent = fmt(hh, mm); return e; };
+    tr.appendChild(tdh());
+    for (let d = 1; d <= 6; d++) tr.appendChild(celulaAluno(d, hh, mm));
+    tr.appendChild(tdh());
     $tabela.appendChild(tr);
   });
 }
 
-function abrirEdicao(d, h) {
-  if (!localSelecionado()) {
+function abrirEdicao(d, hh, mm, reg) {
+  let loc = localSelecionado();
+  if (!loc && reg && reg.local_reservado) {
+    // horário reservado para um local: já marca o local certo
+    const r = document.querySelector('input[name="local"][value="' + reg.local_reservado + '"]');
+    if (r) { r.checked = true; loc = reg.local_reservado; }
+  }
+  if (!loc) {
     $locais.classList.add("erro");
     mostrar("Primeiro escolha o local: Buritizeiro ou Pirapora.", "erro");
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
   $locais.classList.remove("erro"); mostrar("");
-  editando = d + "-" + h; desenhar();
+  editando = d + "-" + hh + "-" + mm; desenharAluno();
   const inp = $tabela.querySelector(".edicao input"); if (inp) inp.focus();
 }
 
-function criarEdicao(d, h) {
+function criarEdicao(d, hh, mm) {
   const box = document.createElement("div"); box.className = "edicao";
   const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = "Seu nome"; inp.maxLength = 80;
   const ok = document.createElement("button"); ok.className = "ok"; ok.textContent = "✓";
   const x = document.createElement("button"); x.className = "x"; x.textContent = "✕";
-  ok.onclick = () => reservar(d, h, inp.value);
-  x.onclick = () => { editando = null; desenhar(); };
-  inp.onkeydown = e => { if (e.key === "Enter") reservar(d, h, inp.value); if (e.key === "Escape") x.onclick(); };
+  ok.onclick = () => reservar(d, hh, mm, inp.value);
+  x.onclick = () => { editando = null; desenharAluno(); };
+  inp.onkeydown = e => { if (e.key === "Enter") reservar(d, hh, mm, inp.value); if (e.key === "Escape") x.onclick(); };
   box.append(inp, ok, x);
   return box;
 }
 
-async function notificar(nome, dia, hora, local) {
+async function notificar(texto) {
   try {
     await fetch("https://ntfy.sh/" + encodeURIComponent(CONFIG.NTFY_TOPIC), {
       method: "POST",
       headers: { Title: "Novo pedido de horario", Priority: "high", Click: location.origin + location.pathname + "#admin" },
-      body: `${nome} quer ${dia} às ${hora}h em ${local}`
+      body: texto
     });
   } catch (e) {}
 }
 
-async function reservar(d, h, nomeBruto) {
+async function reservar(d, hh, mm, nomeBruto) {
   const nome = nomeBruto.trim(), local = localSelecionado();
   if (nome.length < 2) { mostrar("Digite seu nome.", "erro"); return; }
   if (!local) { mostrar("Escolha o local.", "erro"); return; }
 
-  const { error } = await sb.from("agendamentos").insert({ dia_semana: d, hora: h, local, nome });
+  const token = uuid();
+  const { error } = await sb.from("agendamentos").insert({ dia_semana: d, hora: hh, minuto: mm, tipo: "aluno", local, nome, token });
   editando = null;
+
   if (error) {
     mostrar(error.code === "23505" ? "Esse horário não está mais disponível. Escolha outro." : "Erro ao enviar o pedido. Tente novamente.", "erro");
   } else {
     mostrar("Pedido enviado! Aguarde a aprovação.", "ok");
-    notificar(nome, DIAS[d - 1], h, local);
+    meusPedidos.push({ token, d, h: hh, m: mm, nome, local, editando: false });
+    desenharPedidos();
+    notificar(`${nome} quer ${DIAS[d - 1]} às ${fmt(hh, mm)} em ${local}`);
   }
   await carregar();
 }
 
+/* ---- correção do pedido pelo próprio aluno (enquanto a página estiver aberta) ---- */
+function desenharPedidos() {
+  const box = document.getElementById("meusPedidos");
+  box.innerHTML = "";
+  meusPedidos.forEach(p => {
+    const card = document.createElement("div"); card.className = "pedido";
+    const t = document.createElement("div");
+    t.textContent = `Pedido: ${DIAS[p.d - 1]} às ${fmt(p.h, p.m)} · ${p.local} · ${p.nome}`;
+    card.appendChild(t);
+
+    if (p.editando) {
+      const f = document.createElement("div"); f.className = "form";
+      const inp = document.createElement("input"); inp.type = "text"; inp.value = p.nome; inp.maxLength = 80;
+      const sel = document.createElement("select");
+      ["Buritizeiro", "Pirapora"].forEach(l => { const o = document.createElement("option"); o.value = l; o.textContent = l; if (l === p.local) o.selected = true; sel.appendChild(o); });
+      f.append(inp, sel);
+      const ac = document.createElement("div"); ac.className = "acoes";
+      const salvar = document.createElement("button"); salvar.className = "btn verde"; salvar.textContent = "Salvar correção";
+      salvar.onclick = () => corrigirPedido(p, inp.value.trim(), sel.value);
+      const voltar = document.createElement("button"); voltar.className = "btn cinza"; voltar.textContent = "Voltar";
+      voltar.onclick = () => { p.editando = false; desenharPedidos(); };
+      ac.append(salvar, voltar);
+      card.append(f, ac);
+    } else {
+      const s = document.createElement("small");
+      s.textContent = "Errou o nome ou o local? Corrija agora. Depois de recarregar ou fechar esta página não será mais possível.";
+      const ac = document.createElement("div"); ac.className = "acoes";
+      const c1 = document.createElement("button"); c1.className = "btn"; c1.textContent = "Corrigir nome ou local";
+      c1.onclick = () => { p.editando = true; desenharPedidos(); };
+      const c2 = document.createElement("button"); c2.className = "btn verm"; c2.textContent = "Cancelar pedido";
+      c2.onclick = () => cancelarPedido(p);
+      ac.append(c1, c2);
+      card.append(s, ac);
+    }
+    box.appendChild(card);
+  });
+}
+
+async function corrigirPedido(p, nome, local) {
+  if (nome.length < 2) { mostrar("Digite o nome.", "erro"); return; }
+  const { data, error } = await sb.rpc("corrigir_pedido", { p_token: p.token, p_nome: nome, p_local: local });
+  if (error || !data) { mostrar("Não foi possível corrigir. O pedido pode já ter sido aprovado, ou esse local não vale para esse horário.", "erro"); return; }
+  p.nome = nome; p.local = local; p.editando = false;
+  mostrar("Pedido corrigido.", "ok");
+  desenharPedidos(); carregar();
+}
+
+async function cancelarPedido(p) {
+  const { data, error } = await sb.rpc("cancelar_pedido", { p_token: p.token });
+  if (error || !data) { mostrar("Não foi possível cancelar. O pedido pode já ter sido aprovado.", "erro"); return; }
+  meusPedidos = meusPedidos.filter(x => x !== p);
+  mostrar("Pedido cancelado. Escolha outro horário, se quiser.", "ok");
+  desenharPedidos(); carregar();
+}
+
 /* ====================== ADMIN ====================== */
+const ICONES = [
+  { i: "😴", n: "Descanso", c: "#93c5fd" },
+  { i: "🎮", n: "Lazer", c: "#f9a8d4" },
+  { i: "🏠", n: "Casa", c: "#fcd34d" },
+  { i: "🚶", n: "Passeio", c: "#86efac" },
+  { i: "🎸", n: "Ensaio", c: "#c4b5fd" },
+  { i: "📚", n: "Estudo", c: "#fdba74" },
+  { i: "🍽️", n: "Almoço", c: "#fde68a" },
+  { i: "🌙", n: "Jantar", c: "#a5b4fc" },
+  { i: "☕", n: "Café", c: "#d6b99a" },
+  { i: "💈", n: "Trabalho", c: "#fca5a5" },
+  { i: "🚌", n: "Viagem", c: "#7dd3fc" },
+  { i: "🩺", n: "Saúde", c: "#99f6e4" },
+  { i: "👥", n: "Reunião", c: "#d9f99d" },
+  { i: "🛒", n: "Compras", c: "#fbcfe8" },
+  { i: "🏃", n: "Esporte", c: "#bef264" },
+  { i: "⛪", n: "Igreja", c: "#e9d5ff" }
+];
+
 const $login = document.getElementById("login");
 const $painel = document.getElementById("painel");
 const $pend = document.getElementById("pendentes");
 const $aprov = document.getElementById("aprovados");
+const dlg = document.getElementById("dlgSlot");
 let timerAdmin = null;
+let dadosAdmin = [];
+let valores = {};
+let rascunho = {};
+let slotAtual = null;       // { d, h, m }
+let editandoId = null;
+let soUmMarcado = false;
+let formComp = { icone: "", nome: "", cor: "#93c5fd" };
+let formCompChave = "";
 
-const descricao = r => `${DIAS[r.dia_semana - 1]} às ${r.hora}h · ${r.local}`;
+const minutosDe = r => r.hora * 60 + r.minuto;
+const descricao = r => `${DIAS[r.dia_semana - 1]} às ${fmt(r.hora, r.minuto)}${r.local ? " · " + r.local : ""}`;
 
 function botao(texto, classe, fn) {
-  const b = document.createElement("button"); b.className = "btn " + classe; b.textContent = texto; b.onclick = fn; return b;
+  const b = document.createElement("button");
+  b.className = "btn " + classe; b.textContent = texto; b.onclick = fn; return b;
 }
 
 function linha(r, botoes) {
@@ -307,15 +494,27 @@ function linha(r, botoes) {
   return div;
 }
 
+function alerta(msg) { alert(msg); }
+
 async function carregarAdmin() {
-  const { data, error } = await sb.from("agendamentos").select("*").order("dia_semana").order("hora");
+  await carregarConfig();
+  document.getElementById("chkMeias").checked = meias;
+  const { data, error } = await sb.from("agendamentos").select("*").order("dia_semana").order("hora").order("minuto");
   if (error) return;
-  desenharGrade(data);
+  dadosAdmin = data;
+  desenharGrade();
+  desenharListas();
+  await carregarMensalidades();
+  if (slotAtual && dlg.open) renderSlot();
+}
+
+function desenharListas() {
   $pend.innerHTML = ""; $aprov.innerHTML = "";
-  const pend = data.filter(r => r.status === "pendente");
-  const aprov = data.filter(r => r.status === "aprovado");
+  const alunos = dadosAdmin.filter(r => r.tipo === "aluno");
+  const pend = alunos.filter(r => r.status === "pendente");
+  const aprov = alunos.filter(r => r.status === "aprovado");
   if (!pend.length) $pend.innerHTML = '<p class="vazio">Nenhum pedido pendente.</p>';
-  if (!aprov.length) $aprov.innerHTML = '<p class="vazio">Nenhum horário aprovado.</p>';
+  if (!aprov.length) $aprov.innerHTML = '<p class="vazio">Nenhum aluno aprovado.</p>';
 
   pend.forEach(r => $pend.appendChild(linha(r, [
     botao("Aprovar", "verde", async () => { await sb.from("agendamentos").update({ status: "aprovado" }).eq("id", r.id); carregarAdmin(); }),
@@ -328,195 +527,367 @@ async function carregarAdmin() {
   ])));
 }
 
-/* ---- grade completa do admin: bloquear / liberar horários ---- */
+/* ---------- grade do admin ---------- */
+function descCelula(d, hh, mm) {
+  const ini = hh * 60 + mm;
+  const daqui = dadosAdmin.filter(r => r.dia_semana === d && minutosDe(r) === ini);
+  const alunos = daqui.filter(r => r.tipo === "aluno");
+  const comp = daqui.find(r => r.tipo === "compromisso");
+  const bloq = daqui.find(r => r.tipo === "bloqueio");
+  const reserva = daqui.find(r => r.tipo === "reserva");
+  const tag = reserva ? "Só " + reserva.local : "";
+  const pend = alunos.some(r => r.status === "pendente") ? " · aguard." : "";
+
+  if (comp) return { cls: "c-comp", style: "background:" + (comp.cor || "#e5e7eb"), t1: ((comp.icone || "") + " " + comp.nome).trim(), t2: alunos.length ? alunos.length + " aluno(s)" : tag };
+  if (alunos.length >= 2) return { cls: "c-lotado", t1: alunos.map(r => r.nome).join(", "), t2: "2/2" + pend + (tag ? " · " + tag : "") };
+  if (alunos.length === 1 && bloq) return { cls: "c-indiv", t1: "👤 " + alunos[0].nome, t2: "só 1 aluno · " + alunos[0].local + pend };
+  if (alunos.length === 1) return { cls: "c-vaga", t1: alunos[0].nome, t2: "1/2 · " + alunos[0].local + pend };
+  if (bloq) return { cls: "c-bloq", t1: "🚫 Bloqueado", t2: tag };
+
+  const cont = dadosAdmin.find(r => r.dia_semana === d && r.tipo !== "reserva" && minutosDe(r) === ini - 30);
+  if (cont) {
+    const st = cont.tipo === "compromisso" ? "background:" + (cont.cor || "#e5e7eb") + ";opacity:.55" : "";
+    return { cls: "c-cont", style: st, t1: "↓ continua", t2: tag };
+  }
+  return { cls: "c-livre", t1: "livre", t2: tag };
+}
+
+function temBloqueio(d, hh, mm) {
+  return dadosAdmin.some(r => r.dia_semana === d && r.hora === hh && r.minuto === mm && (r.tipo === "bloqueio" || r.tipo === "compromisso"));
+}
+
 async function bloquearVarios(lista, texto) {
-  if (!lista.length) { alert("Não há horários para bloquear aqui."); return; }
-  if (!confirm(`Bloquear ${texto}? Ninguém mais poderá pedir ${lista.length > 1 ? "esses horários" : "esse horário"}. Quem já marcou continua marcado.`)) return;
-  const linhas = lista.map(([d, h]) => ({ dia_semana: d, hora: h, local: "Buritizeiro", nome: "Fechado", status: "aprovado" }));
+  if (!lista.length) { alerta("Não há horários para bloquear aqui."); return; }
+  if (!confirm(`Bloquear ${texto}? Ninguém mais poderá pedir (${lista.length} horário(s)). Quem já marcou continua marcado.`)) return;
+  const linhas = lista.map(([d, h, m]) => ({ dia_semana: d, hora: h, minuto: m, tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado" }));
   const { error } = await sb.from("agendamentos").insert(linhas);
-  if (error) alert("Não foi possível bloquear. Atualize a página e tente de novo.");
+  if (error) alerta("Não foi possível bloquear. Atualize a página e tente de novo.");
   carregarAdmin();
 }
 
-async function desbloquear(r) {
-  if (!confirm(`Desbloquear ${DIAS[r.dia_semana - 1]} às ${r.hora}h?`)) return;
-  await sb.from("agendamentos").delete().eq("id", r.id);
-  carregarAdmin();
-}
-
-function desenharGrade(data) {
-  dadosAdmin = data;
-  const mapa = {};
-  data.forEach(r => { const k = r.dia_semana + "-" + r.hora; (mapa[k] = mapa[k] || []).push(r); });
-  const bloqueioDe = k => (mapa[k] || []).find(r => r.nome === "Fechado" && r.status === "aprovado");
+function desenharGrade() {
   const t = document.getElementById("gradeAdmin");
   t.innerHTML = "";
+  const linhasT = linhasTempo();
 
   const cab = document.createElement("tr");
-  const th0 = document.createElement("th"); th0.textContent = "Hora"; cab.appendChild(th0);
+  const thHora = () => { const e = document.createElement("th"); e.textContent = "Hora"; return e; };
+  cab.appendChild(thHora());
   DIAS.forEach((nome, i) => {
     const th = document.createElement("th"); th.textContent = nome; th.className = "clic";
-    th.onclick = () => bloquearVarios(HORAS.filter(h => !bloqueioDe((i + 1) + "-" + h)).map(h => [i + 1, h]), "todos os horários não bloqueados de " + nome);
+    th.onclick = () => bloquearVarios(linhasT.filter(([h, m]) => !temBloqueio(i + 1, h, m)).map(([h, m]) => [i + 1, h, m]), "todos os horários livres de " + nome);
     cab.appendChild(th);
   });
+  cab.appendChild(thHora());
   t.appendChild(cab);
 
-  HORAS.forEach(h => {
+  linhasT.forEach(([hh, mm]) => {
     const tr = document.createElement("tr");
-    const tdh = document.createElement("td"); tdh.className = "hr clic"; tdh.textContent = h;
-    tdh.onclick = () => bloquearVarios([1, 2, 3, 4, 5, 6].filter(d => !bloqueioDe(d + "-" + h)).map(d => [d, h]), "todos os horários não bloqueados das " + h + "h");
-    tr.appendChild(tdh);
-
+    const tdHora = () => {
+      const e = document.createElement("td"); e.className = "hr clic"; e.textContent = fmt(hh, mm);
+      e.onclick = () => bloquearVarios([1, 2, 3, 4, 5, 6].filter(d => !temBloqueio(d, hh, mm)).map(d => [d, hh, mm]), "todos os horários livres das " + fmt(hh, mm));
+      return e;
+    };
+    tr.appendChild(tdHora());
     for (let d = 1; d <= 6; d++) {
       const td = document.createElement("td"); td.className = "cel";
-      const k = d + "-" + h;
-      const bloqueio = bloqueioDe(k);
-      const pessoas = (mapa[k] || []).filter(r => r !== bloqueio);
-
-      if (!bloqueio && !pessoas.length) {
-        const btn = document.createElement("button"); btn.className = "livre"; btn.textContent = "livre";
-        btn.onclick = () => abrirSlot(d, h);
-        td.appendChild(btn);
-      } else {
-        const btn = document.createElement("button");
-        btn.style.cssText = "width:100%;border:0;cursor:pointer;padding:0;background:transparent;";
-        const div = document.createElement("div");
-        const temPendente = pessoas.some(r => r.status === "pendente");
-        div.className = "ocupado" + (bloqueio ? " fechado" : pessoas.length === 1 ? " pendente" : "");
-        const a = document.createElement("span");
-        a.style.fontSize = ".72rem";
-        a.textContent = pessoas.length ? pessoas.map(r => r.nome).join(", ") : "Fechado";
-        const b = document.createElement("small");
-        const locais = [...new Set(pessoas.map(r => r.local))].join("/");
-        b.textContent = (bloqueio ? "bloqueado" : pessoas.length + "/2") + (pessoas.length ? " · " + locais : "");
-        div.append(a, b);
-        div.title = pessoas.map(r => r.nome + " (" + r.local + (r.status === "pendente" ? ", aguardando" : "") + ")").join("\n");
-        btn.appendChild(div);
-        btn.onclick = () => abrirSlot(d, h);
-        td.appendChild(btn);
-      }
+      const c = descCelula(d, hh, mm);
+      const btn = document.createElement("button");
+      btn.className = "slot " + c.cls;
+      if (c.style) btn.style.cssText = c.style;
+      const a = document.createElement("span"); a.textContent = c.t1;
+      btn.appendChild(a);
+      if (c.t2) { const b = document.createElement("small"); b.textContent = c.t2; btn.appendChild(b); }
+      btn.onclick = () => abrirSlot(d, hh, mm);
+      td.appendChild(btn);
       tr.appendChild(td);
     }
+    tr.appendChild(tdHora());
     t.appendChild(tr);
   });
-  const dlg = document.getElementById("dlgSlot");
-  if (slotAtual && dlg.open) renderSlot();
 }
 
-/* ---- janela de um horário: 2 vagas de nome + bloqueio ---- */
-let dadosAdmin = [];
-let slotAtual = null;
-let editandoId = null;
-let soUmMarcado = false;
-
-function abrirSlot(d, h) {
-  slotAtual = { d, h };
+/* ---------- janela de um horário ---------- */
+function abrirSlot(d, h, m) {
+  slotAtual = { d, h, m };
   editandoId = null;
   renderSlot();
-  document.getElementById("dlgSlot").showModal();
+  dlg.showModal();
+}
+
+const linhasDoSlot = () => dadosAdmin.filter(r => r.dia_semana === slotAtual.d && r.hora === slotAtual.h && r.minuto === slotAtual.m);
+const baseSlot = (extra) => Object.assign({ dia_semana: slotAtual.d, hora: slotAtual.h, minuto: slotAtual.m }, extra);
+
+function secao(titulo) {
+  const s = document.createElement("div"); s.className = "secao";
+  if (titulo) { const h = document.createElement("h3"); h.textContent = titulo; s.appendChild(h); }
+  return s;
+}
+
+async function executar(promessa, msgErro) {
+  const { error } = await promessa;
+  if (error) alerta(msgErro || "Não foi possível concluir. Atualize a página e tente de novo.");
+  await carregarAdmin();
 }
 
 function renderSlot() {
-  const { d, h } = slotAtual;
-  const lista = dadosAdmin.filter(r => r.dia_semana === d && r.hora === h);
-  const bloqueio = lista.find(r => r.nome === "Fechado" && r.status === "aprovado");
-  const pessoas = lista.filter(r => r !== bloqueio);
+  const s = slotAtual;
+  const lista = linhasDoSlot();
+  const alunos = lista.filter(r => r.tipo === "aluno");
+  const bloqueio = lista.find(r => r.tipo === "bloqueio");
+  const comp = lista.find(r => r.tipo === "compromisso");
+  const reserva = lista.find(r => r.tipo === "reserva");
 
-  document.getElementById("slotTitulo").textContent = DIAS[d - 1] + " às " + h + "h";
+  document.getElementById("slotTitulo").textContent = `${DIAS[s.d - 1]} às ${fmt(s.h, s.m)} (dura 1 hora)`;
+  const partes = [];
+  if (comp) partes.push("Compromisso: " + comp.nome);
+  if (bloqueio) partes.push("Bloqueado para novos pedidos");
+  if (reserva) partes.push("Reservado só para " + reserva.local);
+  if (!comp && !bloqueio) partes.push(alunos.length >= 2 ? "Lotado (2 alunos)" : "Aceita pedidos dos alunos");
+  document.getElementById("slotAviso").textContent = partes.join(" · ");
+
   const corpo = document.getElementById("slotCorpo");
   corpo.innerHTML = "";
 
-  if (!bloqueio && pessoas.length < 2) {
+  /* 1) local reservado */
+  const sl = secao("Local desta aula (os alunos só conseguem marcar no local escolhido)");
+  const chips = document.createElement("div"); chips.className = "chips";
+  [[null, "Os dois locais"], ["Buritizeiro", "Só Buritizeiro"], ["Pirapora", "Só Pirapora"]].forEach(([v, t]) => {
+    const b = document.createElement("button");
+    b.className = "chip" + ((reserva ? reserva.local === v : v === null) ? " ativo" : "");
+    b.textContent = t;
+    b.onclick = () => definirReserva(v, reserva);
+    chips.appendChild(b);
+  });
+  sl.appendChild(chips);
+  corpo.appendChild(sl);
+
+  /* 2) alunos */
+  const sa = secao("Alunos (até 2)");
+  if (!bloqueio && !comp && alunos.length < 2) {
     const lab = document.createElement("label"); lab.className = "opcao-unico";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = soUmMarcado;
     cb.onchange = () => { soUmMarcado = cb.checked; };
     lab.append(cb, document.createTextNode(" Aluno único: ao adicionar, bloquear o horário para outras pessoas"));
-    corpo.appendChild(lab);
+    sa.appendChild(lab);
   }
-
   for (let i = 0; i < 2; i++) {
     const box = document.createElement("div"); box.className = "vaga-box";
     const rot = document.createElement("strong"); rot.textContent = "Vaga " + (i + 1);
     box.appendChild(rot);
-    const r = pessoas[i];
+    const r = alunos[i];
 
     if (r && editandoId === r.id) {
       const inp = document.createElement("input"); inp.type = "text"; inp.value = r.nome; inp.maxLength = 80;
       const sel = document.createElement("select");
       ["Buritizeiro", "Pirapora"].forEach(l => { const o = document.createElement("option"); o.value = l; o.textContent = l; if (l === r.local) o.selected = true; sel.appendChild(o); });
-      const linhaForm = document.createElement("div"); linhaForm.className = "vaga-form";
-      linhaForm.append(inp, sel);
-      const acoes = document.createElement("div"); acoes.className = "acoes"; acoes.style.marginTop = "6px";
+      const lf = document.createElement("div"); lf.className = "vaga-form"; lf.append(inp, sel);
+      const ac = document.createElement("div"); ac.className = "acoes"; ac.style.marginTop = "6px";
       const salvar = botao("Salvar", "verde", async () => {
         const nome = inp.value.trim();
-        if (nome.length < 2) { alert("Digite o nome do aluno."); return; }
-        if (nome.toLowerCase() === "fechado") { alert("Esse nome é reservado para bloqueio."); return; }
-        const { error } = await sb.from("agendamentos").update({ nome, local: sel.value }).eq("id", r.id);
-        if (error) alert("Não foi possível salvar. Atualize a página e tente de novo.");
-        editandoId = null; carregarAdmin();
+        if (nome.length < 2) { alerta("Digite o nome do aluno."); return; }
+        editandoId = null;
+        await executar(sb.from("agendamentos").update({ nome, local: sel.value }).eq("id", r.id), "Não foi possível salvar.");
       });
       inp.onkeydown = e => { if (e.key === "Enter") salvar.click(); };
-      acoes.append(salvar, botao("Cancelar", "cinza", () => { editandoId = null; renderSlot(); }));
-      box.append(linhaForm, acoes);
+      ac.append(salvar, botao("Cancelar", "cinza", () => { editandoId = null; renderSlot(); }));
+      box.append(lf, ac);
     } else if (r) {
       const info = document.createElement("div"); info.className = "vaga-info";
       info.textContent = r.nome + " · " + r.local + (r.status === "pendente" ? " · aguardando aprovação" : " · aprovado");
-      const acoes = document.createElement("div"); acoes.className = "acoes";
-      if (r.status === "pendente") {
-        acoes.appendChild(botao("Aprovar", "verde", async () => { await sb.from("agendamentos").update({ status: "aprovado" }).eq("id", r.id); carregarAdmin(); }));
-      }
-      acoes.appendChild(botao("Editar", "cinza", () => { editandoId = r.id; renderSlot(); }));
-      acoes.appendChild(botao("Remover", "verm", async () => {
-        if (confirm(`Remover ${r.nome} deste horário?`)) { await sb.from("agendamentos").delete().eq("id", r.id); carregarAdmin(); }
+      const ac = document.createElement("div"); ac.className = "acoes";
+      if (r.status === "pendente") ac.appendChild(botao("Aprovar", "verde", () => executar(sb.from("agendamentos").update({ status: "aprovado" }).eq("id", r.id))));
+      ac.appendChild(botao("Editar", "cinza", () => { editandoId = r.id; renderSlot(); }));
+      ac.appendChild(botao("Remover", "verm", () => {
+        if (confirm(`Remover ${r.nome} deste horário?`)) executar(sb.from("agendamentos").delete().eq("id", r.id));
       }));
-      box.append(info, acoes);
+      box.append(info, ac);
     } else {
       const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = "Nome do aluno"; inp.maxLength = 80;
       const sel = document.createElement("select");
-      ["Buritizeiro", "Pirapora"].forEach(l => { const o = document.createElement("option"); o.value = l; o.textContent = l; sel.appendChild(o); });
+      ["Buritizeiro", "Pirapora"].forEach(l => { const o = document.createElement("option"); o.value = l; o.textContent = l; if (reserva && reserva.local === l) o.selected = true; sel.appendChild(o); });
       const add = botao("Adicionar", "", async () => {
         const nome = inp.value.trim();
-        if (nome.length < 2) { alert("Digite o nome do aluno."); return; }
-        if (nome.toLowerCase() === "fechado") { alert("Use o botão de bloquear para fechar o horário."); return; }
-        const linhas = [{ dia_semana: d, hora: h, local: sel.value, nome, status: "aprovado" }];
-        if (soUmMarcado && !bloqueio) linhas.push({ dia_semana: d, hora: h, local: "Buritizeiro", nome: "Fechado", status: "aprovado" });
-        const { error } = await sb.from("agendamentos").insert(linhas);
-        if (error) alert("Não foi possível adicionar. Atualize a página e tente de novo.");
-        carregarAdmin();
+        if (nome.length < 2) { alerta("Digite o nome do aluno."); return; }
+        if (["fechado", "bloqueado", "reserva"].includes(nome.toLowerCase())) { alerta("Esse nome é reservado."); return; }
+        const linhas = [baseSlot({ tipo: "aluno", local: sel.value, nome, status: "aprovado" })];
+        if (soUmMarcado && !bloqueio && !comp) linhas.push(baseSlot({ tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado" }));
+        await executar(sb.from("agendamentos").insert(linhas), "Não foi possível adicionar. Atualize a página e tente de novo.");
       });
       inp.onkeydown = e => { if (e.key === "Enter") add.click(); };
-      const linhaForm = document.createElement("div"); linhaForm.className = "vaga-form";
-      linhaForm.append(inp, sel, add);
-      box.appendChild(linhaForm);
+      const lf = document.createElement("div"); lf.className = "vaga-form"; lf.append(inp, sel, add);
+      box.appendChild(lf);
     }
-    corpo.appendChild(box);
+    sa.appendChild(box);
   }
+  corpo.appendChild(sa);
 
-  const aviso = document.getElementById("slotAviso");
-  aviso.textContent = bloqueio
-    ? "Horário BLOQUEADO: ninguém mais consegue pedir."
-    : (pessoas.length >= 2 ? "Horário lotado (2 pessoas)." : "Ainda aceita novos pedidos dos alunos.");
+  /* 3) compromisso */
+  const chave = [s.d, s.h, s.m, comp ? comp.id : "novo"].join("-");
+  if (formCompChave !== chave) {
+    formCompChave = chave;
+    formComp = comp ? { icone: comp.icone || "", nome: comp.nome, cor: comp.cor || "#93c5fd" } : { icone: "", nome: "", cor: "#93c5fd" };
+  }
+  const sc = secao(comp ? "Compromisso neste horário" : "Colocar um compromisso (almoço, descanso, ensaio...)");
+  const grade = document.createElement("div"); grade.className = "icones";
+  ICONES.forEach(ic => {
+    const b = document.createElement("button");
+    b.className = "icone-btn" + (formComp.icone === ic.i ? " ativo" : "");
+    const e = document.createElement("b"); e.textContent = ic.i;
+    const n = document.createElement("span"); n.textContent = ic.n;
+    b.append(e, n);
+    b.onclick = () => { formComp = { icone: ic.i, nome: ic.n, cor: ic.c }; renderSlot(); };
+    grade.appendChild(b);
+  });
+  sc.appendChild(grade);
 
-  const bq = document.getElementById("slotBloq");
-  bq.textContent = bloqueio ? "Desbloquear horário" : "Bloquear horário";
-  bq.className = "btn " + (bloqueio ? "verde" : "verm");
-  bq.onclick = async () => {
-    if (bloqueio) {
-      await sb.from("agendamentos").delete().eq("id", bloqueio.id);
-    } else {
-      const { error } = await sb.from("agendamentos").insert({ dia_semana: d, hora: h, local: "Buritizeiro", nome: "Fechado", status: "aprovado" });
-      if (error) alert("Não foi possível bloquear. Atualize a página e tente de novo.");
-    }
-    carregarAdmin();
-  };
+  const lf = document.createElement("div"); lf.className = "linha-form";
+  const inpIcone = document.createElement("input"); inpIcone.type = "text"; inpIcone.placeholder = "Ícone"; inpIcone.maxLength = 8; inpIcone.value = formComp.icone; inpIcone.style.flex = "0 0 70px";
+  inpIcone.oninput = () => { formComp.icone = inpIcone.value; };
+  const inpNome = document.createElement("input"); inpNome.type = "text"; inpNome.placeholder = "Nome do compromisso"; inpNome.maxLength = 40; inpNome.value = formComp.nome;
+  inpNome.oninput = () => { formComp.nome = inpNome.value; };
+  const inpCor = document.createElement("input"); inpCor.type = "color"; inpCor.value = /^#[0-9a-f]{6}$/i.test(formComp.cor) ? formComp.cor : "#93c5fd";
+  inpCor.title = "Cor do horário";
+  inpCor.oninput = () => { formComp.cor = inpCor.value; };
+  lf.append(inpIcone, inpNome, inpCor);
+  sc.appendChild(lf);
+
+  const ac = document.createElement("div"); ac.className = "acoes"; ac.style.marginTop = "8px";
+  ac.appendChild(botao(comp ? "Salvar alterações" : "Salvar compromisso", "verde", async () => {
+    const nome = (formComp.nome || "").trim() || "Compromisso";
+    const cor = /^#[0-9a-f]{6}$/i.test(formComp.cor) ? formComp.cor : "#93c5fd";
+    const dados = { nome, icone: (formComp.icone || "").trim() || null, cor };
+    if (comp) await executar(sb.from("agendamentos").update(dados).eq("id", comp.id));
+    else await executar(sb.from("agendamentos").insert(baseSlot(Object.assign({ tipo: "compromisso", local: null, status: "aprovado" }, dados))));
+  }));
+  if (comp) ac.appendChild(botao("Remover compromisso", "verm", () => executar(sb.from("agendamentos").delete().eq("id", comp.id))));
+  sc.appendChild(ac);
+  corpo.appendChild(sc);
+
+  /* 4) bloqueio simples e repetir */
+  const sb2 = secao("Bloqueio e repetição");
+  const ac2 = document.createElement("div"); ac2.className = "acoes";
+  if (bloqueio) ac2.appendChild(botao("Desbloquear horário", "verde", () => executar(sb.from("agendamentos").delete().eq("id", bloqueio.id))));
+  else if (!comp) ac2.appendChild(botao("Bloquear horário", "verm", () => executar(sb.from("agendamentos").insert(baseSlot({ tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado" })))));
+  if (comp || bloqueio) ac2.appendChild(botao("Repetir no próximo horário (+1h)", "", () => repetirProximo(comp || bloqueio)));
+  if (!ac2.children.length) { const p = document.createElement("p"); p.textContent = "Remova o compromisso para poder bloquear só o horário."; sb2.appendChild(p); }
+  sb2.appendChild(ac2);
+  corpo.appendChild(sb2);
 }
 
-document.getElementById("slotFechar").onclick = () => { document.getElementById("dlgSlot").close(); slotAtual = null; editandoId = null; };
+async function definirReserva(v, reserva) {
+  if (v === null) { if (reserva) await executar(sb.from("agendamentos").delete().eq("id", reserva.id)); else renderSlot(); return; }
+  if (reserva) await executar(sb.from("agendamentos").update({ local: v }).eq("id", reserva.id));
+  else await executar(sb.from("agendamentos").insert(baseSlot({ tipo: "reserva", nome: "Reserva", local: v, status: "aprovado" })));
+}
 
+async function repetirProximo(origem) {
+  const ini = slotAtual.h * 60 + slotAtual.m + 60;
+  if (ini > 19 * 60 + 30) { alerta("Não há próximo horário neste dia (o último começa às 19:30)."); return; }
+  const nh = Math.floor(ini / 60), nm = ini % 60;
+  if (dadosAdmin.some(r => r.dia_semana === slotAtual.d && r.hora === nh && r.minuto === nm && (r.tipo === "bloqueio" || r.tipo === "compromisso"))) {
+    alerta("O próximo horário já tem compromisso ou bloqueio."); return;
+  }
+  const { error } = await sb.from("agendamentos").insert({
+    dia_semana: slotAtual.d, hora: nh, minuto: nm, tipo: origem.tipo, nome: origem.nome,
+    icone: origem.icone || null, cor: origem.cor || null, local: null, status: "aprovado"
+  });
+  if (error) { alerta("Não foi possível repetir. Atualize a página e tente de novo."); return; }
+  slotAtual = { d: slotAtual.d, h: nh, m: nm };   // já abre o próximo, para repetir de novo se quiser
+  await carregarAdmin();
+}
+
+document.getElementById("slotFechar").onclick = () => { dlg.close(); slotAtual = null; editandoId = null; };
+
+/* ---------- meias horas ---------- */
+document.getElementById("chkMeias").onchange = async e => {
+  const { error } = await sb.from("config").upsert({ chave: "meias", valor: e.target.checked ? "sim" : "nao" });
+  if (error) alerta("Não foi possível salvar essa opção.");
+  carregarAdmin();
+};
+
+/* ---------- mensalidades ---------- */
+const chaveNome = n => n.trim().toLowerCase();
+const reais = v => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function parseReais(t) {
+  t = String(t).trim();
+  if (!t) return 0;
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  const v = Number(t);
+  return isFinite(v) && v >= 0 && v < 100000 ? Math.round(v * 100) / 100 : null;
+}
+
+async function carregarMensalidades() {
+  const { data } = await sb.from("mensalidades").select("*");
+  valores = {};
+  (data || []).forEach(r => { valores[r.chave] = r; });
+  if (!document.querySelector("#mensalLista input:focus")) desenharMensalidades();
+}
+
+function listaAlunos() {
+  const m = {};
+  dadosAdmin.filter(r => r.tipo === "aluno" && r.status === "aprovado").forEach(r => {
+    const k = chaveNome(r.nome);
+    if (!m[k]) m[k] = { nome: r.nome, qtd: 0 };
+    m[k].qtd++;
+  });
+  return Object.entries(m).sort((a, b) => a[1].nome.localeCompare(b[1].nome, "pt-BR"));
+}
+
+function valorDe(k) {
+  if (rascunho[k] !== undefined) return rascunho[k] || 0;
+  return valores[k] ? Number(valores[k].valor) : 0;
+}
+
+function atualizarTotal() {
+  const total = listaAlunos().reduce((s, [k]) => s + valorDe(k), 0);
+  document.getElementById("mensalTotal").textContent = reais(total);
+}
+
+function desenharMensalidades() {
+  const box = document.getElementById("mensalLista");
+  box.innerHTML = "";
+  const lista = listaAlunos();
+  if (!lista.length) box.innerHTML = '<p class="vazio">Nenhum aluno aprovado ainda.</p>';
+  lista.forEach(([k, al]) => {
+    const row = document.createElement("div"); row.className = "mensal-linha";
+    const nome = document.createElement("div");
+    const b = document.createElement("strong"); b.textContent = al.nome;
+    const s = document.createElement("small"); s.style.display = "block"; s.style.color = "#666";
+    s.textContent = al.qtd + (al.qtd === 1 ? " horário na semana" : " horários na semana");
+    nome.append(b, s);
+    const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "R$ 0,00";
+    const atual = valores[k] ? Number(valores[k].valor) : null;
+    inp.value = atual !== null ? atual.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
+    inp.oninput = () => { const v = parseReais(inp.value); if (v !== null) { rascunho[k] = v; atualizarTotal(); } };
+    inp.onchange = async () => {
+      const v = parseReais(inp.value);
+      if (v === null) { alerta("Valor inválido. Exemplo: 150,00"); return; }
+      const { error } = await sb.from("mensalidades").upsert({ chave: k, nome: al.nome, valor: v, atualizado_em: new Date().toISOString() });
+      if (error) { alerta("Não foi possível salvar o valor."); return; }
+      valores[k] = { chave: k, nome: al.nome, valor: v };
+      delete rascunho[k];
+      inp.value = v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      atualizarTotal();
+    };
+    row.append(nome, inp);
+    box.appendChild(row);
+  });
+  atualizarTotal();
+}
+
+/* ---------- login / sessão ---------- */
 function mostrarPainel(logado) {
   $login.hidden = logado; $painel.hidden = !logado;
   clearInterval(timerAdmin);
-  if (logado) { carregarAdmin(); timerAdmin = setInterval(carregarAdmin, 15000); }
+  if (logado) {
+    carregarAdmin();
+    // não atualiza sozinho enquanto você digita (janela aberta ou valor em edição)
+    timerAdmin = setInterval(() => {
+      if (!dlg.open && !document.querySelector("#mensalLista input:focus")) carregarAdmin();
+    }, 15000);
+  }
 }
 
 async function iniciarAdmin() {
@@ -538,9 +909,8 @@ document.getElementById("sair").onclick = async () => { await sb.auth.signOut();
 
 /* ====================== INÍCIO ====================== */
 carregar();
-setInterval(carregar, 20000);
+setInterval(() => { if (!editando) carregar(); }, 20000);
 rota();
 </script>
 </body>
 </html>
-
