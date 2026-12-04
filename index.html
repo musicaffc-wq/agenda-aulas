@@ -335,7 +335,7 @@ function celulaAluno(d, hh, mm) {
   }
   if (editando === key) { td.appendChild(criarEdicao(d, hh, mm, cidade)); return td; }
 
-  const vagas = Math.max(1, 2 - reg.ocupadas);
+  const vagas = Math.max(1, (reg.capacidade || 2) - reg.ocupadas);
   btn.className = "slot c-" + classeCidade(cidade) + (vagas === 1 ? " uma" : "");
   btn.append(mk("small", "mini", fmt(hh, mm)), mk("span", "", vagas + (vagas === 1 ? " vaga" : " vagas")), mk("small", "", cidade));
   btn.onclick = () => abrirEdicao(d, hh, mm);
@@ -497,7 +497,6 @@ let valores = {};
 let rascunho = {};
 let slotAtual = null;       // { d, h, m }
 let editandoId = null;
-let soUmMarcado = false;
 let formComp = { icone: "", nome: "", cor: "#93c5fd", dur: 60 };
 let formCompChave = "";
 let modo = "editar";        // editar | bur | pir | tirar | bloq
@@ -571,7 +570,7 @@ function vagasCidade(cidade) {
     for (const r of lista) {
       const ini = r.hora * 60 + r.minuto;
       if (r.fechado || ini < fim) continue;      // não conta horários que se sobrepõem
-      const livres = 2 - r.ocupadas;
+      const livres = (r.capacidade || 2) - r.ocupadas;
       if (livres > 0) { total += livres; horarios++; fim = ini + 60; }
     }
   }
@@ -637,7 +636,7 @@ async function confirmarCidade() {
   } else {
     const cidade = modo === "bur" ? "Buritizeiro" : "Pirapora";
     const choque = chaves.filter(([d, h, m]) => dadosAdmin.some(r => r.tipo === "aluno" && r.dia_semana === d && r.hora === h && r.minuto === m && r.local !== cidade));
-    if (choque.length && !confirm(`${choque.length} horário(s) já têm aluno marcado em outra cidade. Continuar mesmo assim?`)) return;
+    if (choque.length) { alerta(`${choque.length} horário(s) já têm aluno marcado em outra cidade. Tire-os da seleção: alunos do mesmo horário precisam ser da mesma cidade.`); return; }
     const novos = [], mudar = [];
     chaves.forEach(([d, h, m]) => {
       const r = reservaDe(d, h, m);
@@ -670,10 +669,11 @@ function descCelula(d, hh, mm) {
   const dur30 = x => (duracaoDe(x) === 30 ? "30 min" : "");
   const junta = (...p) => p.filter(Boolean).join(" · ");
 
+  const cap = reserva ? (reserva.vagas || 2) : 2;
   const cc = c => "c-" + classeCidade(c);
   if (comp) return { cls: "c-comp", style: "background:" + (comp.cor || "#e5e7eb"), t1: ((comp.icone || "") + " " + comp.nome).trim(), t2: alunos.length ? alunos.length + " aluno(s)" : dur30(comp) };
-  if (alunos.length >= 2) return { cls: cc(alunos[0].local) + " cheio", t1: alunos.map(r => r.nome).join(" · "), t2: "2/2" + pend };
-  if (alunos.length === 1) return { cls: cc(alunos[0].local) + (bloq ? " cheio" : " uma"), t1: alunos[0].nome, t2: (bloq ? "só 1" : "1/2") + pend };
+  if (alunos.length >= cap && alunos.length >= 1) return { cls: cc(alunos[0].local) + " cheio", t1: alunos.map(r => r.nome).join(" · "), t2: alunos.length + "/" + cap + pend };
+  if (alunos.length === 1) return { cls: cc(alunos[0].local) + (bloq ? " cheio" : " uma"), t1: alunos[0].nome, t2: (bloq ? "só 1" : "1/" + cap) + pend };
   if (bloq) return { cls: "c-bloq", t1: "Bloqueado", t2: dur30(bloq) };
 
   const cont = dadosAdmin.find(r => r.dia_semana === d && r.tipo !== "reserva" && minutosDe(r) < ini && ini < minutosDe(r) + duracaoDe(r));
@@ -684,7 +684,7 @@ function descCelula(d, hh, mm) {
   if (cidade) {
     const v = visaoMap[d + "-" + hh + "-" + mm];
     if (v && v.fechado) return { cls: "c-" + classeCidade(cidade) + " c-sem", t1: "sem vaga", t2: cidade };
-    return { cls: "c-" + classeCidade(cidade), t1: "2 vagas", t2: cidade };
+    return { cls: "c-" + classeCidade(cidade), t1: cap === 1 ? "1 vaga" : "2 vagas", t2: cidade };
   }
   return { cls: "c-vazio", t1: "—", t2: "" };
 }
@@ -829,7 +829,8 @@ function renderSlot() {
   if (comp) partes.push("Compromisso: " + comp.nome);
   if (bloqueio) partes.push("Bloqueado para novos pedidos");
   partes.push(reserva ? "Aberto para " + reserva.local : "Fechado para os alunos (sem cidade)");
-  if (!comp && !bloqueio && alunos.length >= 2) partes.push("Lotado (2 alunos)");
+  const capD = reserva ? (reserva.vagas || 2) : 2;
+  if (!comp && !bloqueio && alunos.length >= capD) partes.push("Lotado (" + capD + (capD === 1 ? " aluno)" : " alunos)"));
   document.getElementById("slotAviso").textContent = partes.join(" · ");
 
   const corpo = document.getElementById("slotCorpo");
@@ -844,18 +845,25 @@ function renderSlot() {
     chips.appendChild(b);
   });
   sl.appendChild(chips);
+  if (reserva) {
+    sl.appendChild(mk("p", "", "Quantos alunos neste horário?"));
+    const cv = mk("div", "chips");
+    [[1, "1 aluno"], [2, "2 alunos"]].forEach(([n, t]) => {
+      const b = mk("button", "chip" + ((reserva.vagas || 2) === n ? " ativo" : ""), t);
+      b.onclick = () => {
+        if (n < alunos.length) { alerta("Já há " + alunos.length + " alunos neste horário. Remova um antes de passar para 1 aluno."); return; }
+        executar(sb.from("agendamentos").update({ vagas: n }).eq("id", reserva.id));
+      };
+      cv.appendChild(b);
+    });
+    sl.appendChild(cv);
+  }
   corpo.appendChild(sl);
 
   /* 2) alunos */
-  const sa = secao("Alunos (até 2)");
-  if (!bloqueio && !comp && alunos.length < 2) {
-    const lab = mk("label", "opcao-unico");
-    const cb = mk("input"); cb.type = "checkbox"; cb.checked = soUmMarcado;
-    cb.onchange = () => { soUmMarcado = cb.checked; };
-    lab.append(cb, document.createTextNode(" Aluno único: ao adicionar, bloquear o horário para outras pessoas"));
-    sa.appendChild(lab);
-  }
-  for (let i = 0; i < 2; i++) {
+  const sa = secao("Alunos (até " + capD + ")");
+  const nBoxes = Math.max(capD, alunos.length);
+  for (let i = 0; i < nBoxes; i++) {
     const box = mk("div", "vaga-box");
     box.appendChild(mk("strong", "", "Vaga " + (i + 1)));
     const r = alunos[i];
@@ -864,6 +872,7 @@ function renderSlot() {
       const inp = mk("input"); inp.type = "text"; inp.value = r.nome; inp.maxLength = 80;
       const sel = mk("select");
       ["Buritizeiro", "Pirapora"].forEach(l => { const o = mk("option", "", l); o.value = l; if (l === r.local) o.selected = true; sel.appendChild(o); });
+      if (alunos.some(x => x.id !== r.id)) sel.disabled = true;   // 2 alunos no mesmo horário: mesma cidade
       const lf = mk("div", "vaga-form"); lf.append(inp, sel);
       const ac = mk("div", "acoes"); ac.style.marginTop = "6px";
       const salvar = botao("Salvar", "verde", async () => {
@@ -887,13 +896,13 @@ function renderSlot() {
     } else {
       const inp = mk("input"); inp.type = "text"; inp.placeholder = "Nome do aluno"; inp.maxLength = 80;
       const sel = mk("select");
-      ["Buritizeiro", "Pirapora"].forEach(l => { const o = mk("option", "", l); o.value = l; if (reserva && reserva.local === l) o.selected = true; sel.appendChild(o); });
+      ["Buritizeiro", "Pirapora"].forEach(l => { const o = mk("option", "", l); o.value = l; if ((alunos[0] ? alunos[0].local : reserva && reserva.local) === l) o.selected = true; sel.appendChild(o); });
+      if (alunos[0]) sel.disabled = true;   // já há aluno neste horário: mesma cidade
       const add = botao("Adicionar", "", async () => {
         const nome = inp.value.trim();
         if (nome.length < 2) { alerta("Digite o nome do aluno."); return; }
         if (["fechado", "bloqueado", "reserva"].includes(nome.toLowerCase())) { alerta("Esse nome é reservado."); return; }
         const linhas = [baseSlot({ tipo: "aluno", local: sel.value, nome, status: "aprovado" })];
-        if (soUmMarcado && !bloqueio && !comp) linhas.push(baseSlot({ tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado" }));
         await executar(sb.from("agendamentos").insert(linhas), "Não foi possível adicionar. Atualize a página e tente de novo.");
       });
       inp.onkeydown = e => { if (e.key === "Enter") add.click(); };
@@ -970,6 +979,8 @@ function renderSlot() {
 
 async function definirReserva(v, reserva) {
   if (v === null) { if (reserva) await executar(sb.from("agendamentos").delete().eq("id", reserva.id)); else renderSlot(); return; }
+  const outro = dadosAdmin.find(r => r.tipo === "aluno" && r.dia_semana === slotAtual.d && r.hora === slotAtual.h && r.minuto === slotAtual.m && r.local !== v);
+  if (outro) { alerta("Já há aluno de " + outro.local + " neste horário. Os alunos do mesmo horário precisam ser da mesma cidade."); return; }
   if (reserva) await executar(sb.from("agendamentos").update({ local: v }).eq("id", reserva.id));
   else await executar(sb.from("agendamentos").insert(baseSlot({ tipo: "reserva", nome: "Reserva", local: v, status: "aprovado" })));
 }
