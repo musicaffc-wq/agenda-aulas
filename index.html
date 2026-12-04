@@ -547,7 +547,7 @@ function descCelula(d, hh, mm) {
   const cont = dadosAdmin.find(r => r.dia_semana === d && r.tipo !== "reserva" && minutosDe(r) === ini - 30);
   if (cont) {
     const st = cont.tipo === "compromisso" ? "background:" + (cont.cor || "#e5e7eb") + ";opacity:.55" : "";
-    return { cls: "c-cont", style: st, t1: "↓ continua", t2: tag };
+    return { cls: "c-cont", style: st, t1: "↓ continua", t2: tag, origem: { h: cont.hora, m: cont.minuto } };
   }
   return { cls: "c-livre", t1: "livre", t2: tag };
 }
@@ -598,7 +598,7 @@ function desenharGrade() {
       const a = document.createElement("span"); a.textContent = c.t1;
       btn.appendChild(a);
       if (c.t2) { const b = document.createElement("small"); b.textContent = c.t2; btn.appendChild(b); }
-      btn.onclick = () => abrirSlot(d, hh, mm);
+      btn.onclick = () => (c.origem ? abrirSlot(d, c.origem.h, c.origem.m) : abrirSlot(d, hh, mm));
       td.appendChild(btn);
       tr.appendChild(td);
     }
@@ -757,6 +757,9 @@ function renderSlot() {
     const nome = (formComp.nome || "").trim() || "Compromisso";
     const cor = /^#[0-9a-f]{6}$/i.test(formComp.cor) ? formComp.cor : "#93c5fd";
     const dados = { nome, icone: (formComp.icone || "").trim() || null, cor };
+    const conflito = dadosAdmin.find(r => r.dia_semana === s.d && (r.tipo === "compromisso" || r.tipo === "bloqueio")
+      && !(comp && r.id === comp.id) && Math.abs(minutosDe(r) - (s.h * 60 + s.m)) < 60);
+    if (conflito) { alerta(`Esse horário se sobrepõe a "${conflito.nome}" às ${fmt(conflito.hora, conflito.minuto)}. Edite aquele compromisso ou remova-o antes.`); return; }
     if (comp) await executar(sb.from("agendamentos").update(dados).eq("id", comp.id));
     else await executar(sb.from("agendamentos").insert(baseSlot(Object.assign({ tipo: "compromisso", local: null, status: "aprovado" }, dados))));
   }));
@@ -782,18 +785,30 @@ async function definirReserva(v, reserva) {
 }
 
 async function repetirProximo(origem) {
-  const ini = slotAtual.h * 60 + slotAtual.m + 60;
+  const cur = slotAtual;
+  const ini = cur.h * 60 + cur.m + 60;
   if (ini > 19 * 60 + 30) { alerta("Não há próximo horário neste dia (o último começa às 19:30)."); return; }
   const nh = Math.floor(ini / 60), nm = ini % 60;
-  if (dadosAdmin.some(r => r.dia_semana === slotAtual.d && r.hora === nh && r.minuto === nm && (r.tipo === "bloqueio" || r.tipo === "compromisso"))) {
-    alerta("O próximo horário já tem compromisso ou bloqueio."); return;
+  const conflito = dadosAdmin.find(r => r.dia_semana === cur.d && (r.tipo === "compromisso" || r.tipo === "bloqueio")
+    && r.id !== origem.id && Math.abs(minutosDe(r) - ini) < 60);
+  if (conflito) { alerta(`O próximo horário se sobrepõe a "${conflito.nome}" às ${fmt(conflito.hora, conflito.minuto)}.`); return; }
+
+  // copia o que está na tela (se você trocou o ícone/nome/cor, salva aqui também)
+  let nome = origem.nome, icone = origem.icone || null, cor = origem.cor || null;
+  if (origem.tipo === "compromisso") {
+    nome = (formComp.nome || "").trim() || origem.nome;
+    icone = (formComp.icone || "").trim() || null;
+    cor = /^#[0-9a-f]{6}$/i.test(formComp.cor) ? formComp.cor : (origem.cor || "#93c5fd");
+    if (nome !== origem.nome || icone !== (origem.icone || null) || cor !== (origem.cor || null)) {
+      const { error: e1 } = await sb.from("agendamentos").update({ nome, icone, cor }).eq("id", origem.id);
+      if (e1) { alerta("Não foi possível salvar as alterações deste compromisso."); return; }
+    }
   }
   const { error } = await sb.from("agendamentos").insert({
-    dia_semana: slotAtual.d, hora: nh, minuto: nm, tipo: origem.tipo, nome: origem.nome,
-    icone: origem.icone || null, cor: origem.cor || null, local: null, status: "aprovado"
+    dia_semana: cur.d, hora: nh, minuto: nm, tipo: origem.tipo, nome, icone, cor, local: null, status: "aprovado"
   });
   if (error) { alerta("Não foi possível repetir. Atualize a página e tente de novo."); return; }
-  slotAtual = { d: slotAtual.d, h: nh, m: nm };   // já abre o próximo, para repetir de novo se quiser
+  slotAtual = { d: cur.d, h: nh, m: nm };   // abre o horário seguinte, já com o mesmo compromisso
   await carregarAdmin();
 }
 
