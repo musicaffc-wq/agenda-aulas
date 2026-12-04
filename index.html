@@ -21,11 +21,8 @@ p { margin: 4px 0 12px; color: #555; }
 
 .duracao { background: #f3e8ff; color: #5a189a; border-radius: 10px; padding: 8px 12px; font-weight: 600; margin: 0 0 10px; }
 
-.conheca { display: block; width: 100%; background: #7b2cbf; color: #fff; border: 0; border-radius: 12px; padding: 14px 16px; font-size: 1.05rem; font-weight: 700; cursor: pointer; font-family: inherit; margin: 4px 0 12px; animation: pisca 1.2s ease-in-out infinite; }
-@keyframes pisca {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(123,44,191,.55); }
-  50% { opacity: .5; box-shadow: 0 0 0 9px rgba(123,44,191,0); }
-}
+.conheca { display: inline-block; background: transparent; color: #7b2cbf; border: 1px solid #c9a6ee; border-radius: 999px; padding: 4px 11px; font-size: .78rem; font-weight: 600; cursor: pointer; font-family: inherit; margin: 0 0 8px; animation: pisca 1.6s ease-in-out infinite; }
+@keyframes pisca { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .conheca { animation: none; } }
 
 .legenda { display: flex; flex-wrap: wrap; gap: 10px; font-size: .85rem; margin: 6px 0 0; }
@@ -52,6 +49,8 @@ td.cel { height: 56px; min-width: 82px; }
 .c-pir.uma { background: #86efac; }
 .c-bur:hover:not(:disabled) { filter: brightness(.95); }
 .c-pir:hover:not(:disabled) { filter: brightness(.95); }
+.c-bur.cheio { background: #3b82f6; color: #fff; }
+.c-pir.cheio { background: #22c55e; color: #fff; }
 .c-sem { opacity: .5; }
 .c-indisp { background: #fde7e9; color: #a50e0e; }
 .c-vazio { background: #f9fafb; color: #d1d5db; }
@@ -157,15 +156,14 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
         <span class="sub">Agenda de aulas</span>
       </div>
     </div>
-    <div class="duracao">⏱️ Cada aula tem duração de 50 minutos.</div>
-    <button class="conheca" id="btnConheca" type="button">🎼 Conheça mais sobre Léo Café ↓</button>
+    <div class="duracao">⏱️ A aula acontece uma vez por semana e tem duração de 50 minutos.</div>
+    <button class="conheca" id="btnConheca" type="button">Quem é Léo Café? ↓</button>
     <p>Toque num horário disponível: a <b>cidade</b> e o número de <b>vagas</b> aparecem em cada horário. Depois digite seu nome e confirme.</p>
   </header>
   <main>
     <div class="legenda">
       <span><i style="background:#dbeafe"></i> Buritizeiro</span>
       <span><i style="background:#dcfce7"></i> Pirapora</span>
-      <span><i style="background:#fde7e9"></i> Indisponível</span>
       <span>Cor mais forte = 1 vaga</span>
     </div>
     <p><small>Seu pedido só vale depois da aprovação do professor.</small></p>
@@ -175,45 +173,22 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
     <div id="meusPedidos"></div>
 
     <section id="curriculo" class="card curriculo">
-      <h2>Conheça mais sobre Léo Café</h2>
+      <h2>Quem é Léo Café?</h2>
       <p>Professor de música desde 1998, compositor e multi-instrumentista, com mais de 30 anos de vivência musical. Sua formação vai da música popular à música erudita, e ele tem inúmeras peças compostas para violão clássico.</p>
 
       <h3>Formação</h3>
       <ul>
-        <li>Graduado em Música pelo Centro Universitário do Sul de Minas (UNIS)</li>
-        <li>Técnico em Instrumento Musical, habilitado em Violão Clássico (UNIS)</li>
-        <li>Pós-graduado em Arranjo Musical e em Música com ênfase em Educação Musical (Faculdade Unyleya)</li>
-        <li>Pós-graduado em Metodologia do Ensino de Música e Regência de Coral (Faculdade Iguaçu)</li>
+        <li>Licenciado em Música pelo Centro Universitário do Sul de Minas (UNIS)</li>
+        <li>Técnico em Instrumento Musical, habilitado em Violão, pelo Centro Universitário do Sul de Minas (UNIS)</li>
+        <li>Pós-graduado em Arranjo Musical pela Faculdade Unyleya</li>
+        <li>Pós-graduado em Música com ênfase em Educação Musical pela Faculdade Unyleya</li>
+        <li>Pós-graduado em Regência de Coral pela Faculdade Iguaçu</li>
+        <li>Pós-graduado em Metodologia do Ensino de Música pela Faculdade Iguaçu</li>
+        <li>Curso de Violão e Guitarra pelo Instituto Universal Brasileiro (IUB)</li>
       </ul>
-
-      <h3>Onde já trabalhou</h3>
-      <ul>
-        <li>Biblioteca Comunitária Tamboril, incluindo o Projovem Adolescente e o PETI (Programa de Erradicação do Trabalho Infantil)</li>
-        <li>ABB Comunidade</li>
-        <li>Projeto Bola Pra Frente</li>
-        <li>Projeto Realizando Sonhos</li>
-        <li>Escola de Música Salamosa</li>
-        <li>Colégio Cenecista de Pirapora</li>
-        <li>Rede Estadual de Ensino</li>
-        <li>Estúdio Musical Freedom</li>
-        <li>Aulas particulares</li>
-      </ul>
-
-      <h3>Bandas</h3>
-      <p>Atualmente toca na banda <b>Gerais</b>. Já tocou nas bandas Velhas Raízes, Vidigal, Retro News e na Banda de Música 1º de Março (clarinete).</p>
 
       <h3>Instrumentos que toca</h3>
       <p>Violão, violino, viola caipira, guitarra, contrabaixo, cavaquinho, banjo, bandolim, teclado, flauta doce, flauta transversal, ocarina, ukulele e escaleta.</p>
-
-      <h3>Também atua como</h3>
-      <ul>
-        <li>Professor de percussão</li>
-        <li>Professor de teoria musical</li>
-        <li>Desenvolvedor de aplicações voltadas para o ensino musical</li>
-      </ul>
-
-      <h3>Raízes</h3>
-      <p>Filho do saudoso artista piraporense <b>Luiz Café</b>, com quem deu os primeiros passos na música. Luiz Café foi um gênio da arte, uma pessoa iluminada que dominava várias linguagens artísticas, da pintura à escrita e à música. Léo também é filho da professora de artes <b>Cleusa</b>.</p>
 
       <p style="margin-top:14px"><button class="btn" id="btnTopo" type="button">↑ Voltar para a agenda</button></p>
     </section>
@@ -243,13 +218,10 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
         <div class="barra" id="barraAcao"></div>
         <div class="resumo" id="resumoVagas"></div>
         <div class="legenda" style="margin-bottom:8px">
-          <span><i style="background:#dbeafe"></i> Buritizeiro (2 vagas)</span>
-          <span><i style="background:#dcfce7"></i> Pirapora (2 vagas)</span>
-          <span><i style="background:#fff4d6"></i> 1 aluno</span>
-          <span><i style="background:#e9d5ff"></i> Só 1 aluno (fechado)</span>
-          <span><i style="background:#fde7e9"></i> 2 alunos</span>
-          <span><i style="background:#e5e7eb"></i> Bloqueado</span>
-          <span><i style="background:#93c5fd"></i> Compromisso (cor sua)</span>
+          <span><i style="background:#dbeafe"></i> Buritizeiro</span>
+          <span><i style="background:#dcfce7"></i> Pirapora</span>
+          <span>Cor mais forte = 1 aluno</span>
+          <span><i style="background:#e5e7eb"></i> Compromisso (cor sua)</span>
         </div>
         <div class="tabela-wrap"><table id="gradeAdmin"></table></div>
       </div>
@@ -358,8 +330,7 @@ function celulaAluno(d, hh, mm) {
     td.appendChild(btn); return td;
   }
   if (reg.fechado) {
-    btn.className = "slot c-indisp"; btn.disabled = true;
-    btn.append(mk("small", "mini", fmt(hh, mm)), mk("span", "", "Indisponível"));
+    btn.className = "slot c-vazio"; btn.disabled = true; btn.textContent = "—";
     td.appendChild(btn); return td;
   }
   if (editando === key) { td.appendChild(criarEdicao(d, hh, mm, cidade)); return td; }
@@ -621,7 +592,7 @@ function desenharBarra() {
   const box = document.getElementById("barraModos");
   box.innerHTML = "";
   [["editar", "✏️ Editar horário", ""], ["bur", "Buritizeiro", "bur"], ["pir", "Pirapora", "pir"],
-   ["bloq", "🚫 Bloquear", "bloq"], ["tirar", "↩ Tirar cidade", ""]].forEach(([id, rot, cor]) => {
+   ["tirar", "↩ Tirar cidade", ""]].forEach(([id, rot, cor]) => {
     const b = mk("button", "chip" + (cor ? " modo-" + cor : "") + (modo === id ? " ativo" : ""), rot);
     b.onclick = () => { modo = id; selecao.clear(); desenharBarra(); desenharGrade(); };
     box.appendChild(b);
@@ -631,15 +602,6 @@ function desenharBarra() {
   acao.innerHTML = "";
   if (modo === "editar") {
     acao.textContent = "Toque num horário para abrir: adicionar alunos, colocar compromisso ou mudar a cidade.";
-  } else if (modo === "bloq") {
-    acao.appendChild(mk("div", "", "Toque num horário para bloquear na hora. Toque de novo num bloqueado para liberar. Tocar no dia ou na hora bloqueia vários."));
-    const ch = mk("div", "chips"); ch.style.marginTop = "6px";
-    [[60, "Bloqueio de 1 hora"], [30, "Bloqueio de meia hora"]].forEach(([v, t]) => {
-      const b = mk("button", "chip" + (durBloqueio === v ? " ativo" : ""), t);
-      b.onclick = () => { durBloqueio = v; desenharBarra(); };
-      ch.appendChild(b);
-    });
-    acao.appendChild(ch);
   } else {
     const nome = modo === "bur" ? "Buritizeiro" : modo === "pir" ? "Pirapora" : "";
     const txt = modo === "tirar"
@@ -708,11 +670,11 @@ function descCelula(d, hh, mm) {
   const dur30 = x => (duracaoDe(x) === 30 ? "30 min" : "");
   const junta = (...p) => p.filter(Boolean).join(" · ");
 
-  if (comp) return { cls: "c-comp", style: "background:" + (comp.cor || "#e5e7eb"), t1: ((comp.icone || "") + " " + comp.nome).trim(), t2: alunos.length ? alunos.length + " aluno(s)" : junta(dur30(comp), cidade) };
-  if (alunos.length >= 2) return { cls: "c-lotado", t1: alunos.map(r => r.nome).join(", "), t2: junta("2/2" + pend, cidade) };
-  if (alunos.length === 1 && bloq) return { cls: "c-indiv", t1: "👤 " + alunos[0].nome, t2: junta("só 1 aluno", alunos[0].local) + pend };
-  if (alunos.length === 1) return { cls: "c-vaga", t1: alunos[0].nome, t2: junta("1/2", alunos[0].local) + pend };
-  if (bloq) return { cls: "c-bloq", t1: "🚫 Bloqueado", t2: junta(dur30(bloq), cidade) };
+  const cc = c => "c-" + classeCidade(c);
+  if (comp) return { cls: "c-comp", style: "background:" + (comp.cor || "#e5e7eb"), t1: ((comp.icone || "") + " " + comp.nome).trim(), t2: alunos.length ? alunos.length + " aluno(s)" : dur30(comp) };
+  if (alunos.length >= 2) return { cls: cc(alunos[0].local) + " cheio", t1: alunos.map(r => r.nome).join(" · "), t2: "2/2" + pend };
+  if (alunos.length === 1) return { cls: cc(alunos[0].local) + (bloq ? " cheio" : " uma"), t1: alunos[0].nome, t2: (bloq ? "só 1" : "1/2") + pend };
+  if (bloq) return { cls: "c-bloq", t1: "Bloqueado", t2: dur30(bloq) };
 
   const cont = dadosAdmin.find(r => r.dia_semana === d && r.tipo !== "reserva" && minutosDe(r) < ini && ini < minutosDe(r) + duracaoDe(r));
   if (cont) {
@@ -767,7 +729,6 @@ async function alternarBloqueio(d, hh, mm) {
 
 function tocarCelula(d, hh, mm, c) {
   if (modo === "editar") { if (c.origem) abrirSlot(d, c.origem.h, c.origem.m); else abrirSlot(d, hh, mm); return; }
-  if (modo === "bloq") { alternarBloqueio(d, hh, mm); return; }
   const key = d + "-" + hh + "-" + mm;
   if (selecao.has(key)) selecao.delete(key); else selecao.add(key);
   desenharGrade(); atualizarContagem();
@@ -997,7 +958,7 @@ function renderSlot() {
   if (!bloqueio && !comp) sb2.appendChild(chipsDuracao(durBloqueio, v => { durBloqueio = v; renderSlot(); }));
   const ac2 = mk("div", "acoes");
   if (bloqueio) ac2.appendChild(botao("Desbloquear horário", "verde", () => executar(sb.from("agendamentos").delete().eq("id", bloqueio.id))));
-  else if (!comp) ac2.appendChild(botao("Bloquear horário", "verm", () => executar(sb.from("agendamentos").insert(baseSlot({ tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado", duracao: durBloqueio })))));
+  else if (false) ac2.appendChild(botao("Bloquear horário", "verm", () => executar(sb.from("agendamentos").insert(baseSlot({ tipo: "bloqueio", nome: "Bloqueado", local: null, status: "aprovado", duracao: durBloqueio })))));
   if (comp || bloqueio) {
     const durRep = comp ? (formComp.dur === 30 ? 30 : 60) : duracaoDe(bloqueio);
     ac2.appendChild(botao("Repetir no próximo horário (+" + (durRep === 30 ? "30 min" : "1h") + ")", "", () => repetirProximo(comp || bloqueio)));
